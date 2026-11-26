@@ -40,10 +40,12 @@ var STORE = {
     var row = {type: it.t, name: it.n, gov: it.g, price: it.price, unit: it.unit, phone: it.phone, photos: it.photos || []};
     return sb("equipment", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify(row)})
       .then(function(r){
-        if (!r.ok) return false;
+        if (!r.ok){
+          return r.text().then(function(t){ self.lastError = r.status + " " + String(t).slice(0, 140); return false; });
+        }
         self.eq.unshift({id: "new" + Date.now(), t: it.t, n: it.n, g: it.g, p: it.p, phone: it.phone, photos: it.photos || []});
         return true;
-      }).catch(function(){ return false; });
+      }).catch(function(e){ self.lastError = "network " + (e && e.message ? e.message : ""); return false; });
   },
   suggest: function(kind, term, mk, key){
     term = String(term || "").slice(0, 40);

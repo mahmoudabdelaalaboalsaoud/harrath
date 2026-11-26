@@ -6,7 +6,7 @@ var START = ["محتاج جرار في المنيا","عايز كومبين لل
 
 var OWNER_RE = /(عندي|معايا|املك|ملكي|للايجار|اعرض|اضيف|اضف|ارفع|اسجل|معدتي)/;
 var FARMER_RE = /(محتاج|ادور|دور علي|ابحث|عندكم)/;
-STOP.push("معده", "تانيه", "ياريت");
+STOP.push("معده", "تانيه", "ياريت", "ارفع", "ثبت", "اكد", "موافق", "اوكي", "تمام");
 function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
 function saveLex(){ if (typeof STORE !== "undefined" && STORE.saveLex) STORE.saveLex(); }
 function resetAll(){ S.mode = null; S.draft = {}; S.ask = null; S.confirming = false; S.skipPhotos = false; S.farmer = {}; PHOTOS = []; }
@@ -139,7 +139,7 @@ function saveDraft(){
   S.saving = true;
   return STORE.addEq(it).then(function(ok){
     S.saving = false;
-    if (!ok) return {t:"معرفتش أرفع المعدة دلوقتي. اتأكد من النت وجرّب تاني.", confirm:true};
+    if (!ok) return {t:"معرفتش أرفع المعدة دلوقتي. " + (STORE.lastError ? "تفاصيل الخطأ: " + STORE.lastError : "اتأكد من النت وجرّب تاني."), confirm:true};
     resetAll();
     return {t:"تمام، معدتك اترفعت وبقت ظاهرة للمزارعين 👍\nتحب تضيف معدة تانية ولا تدور على معدة؟", chips:START, saved:true};
   });

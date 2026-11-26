@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حراث | مساعد تأجير المعدات الزراعية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+:root{
+  --bg:#EDF0E6; --surface:#FFFFFF; --ink:#1E2A1F; --muted:#5C6B5E;
+  --brand:#2D6A3E; --on-brand:#FFFFFF; --accent:#E6B422; --line:#D5DBCB;
+  --bot:#FFFFFF; --user:#2D6A3E; --user-ink:#FFFFFF; --link:#2D6A3E;
+  color-scheme: light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121A14; --surface:#1B261E; --ink:#E8EEE3; --muted:#9DB09F;
+    --brand:#245A34; --line:#2B3A2F; --bot:#1B261E; --user:#2D6A3E; --link:#8FD3A2; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121A14; --surface:#1B261E; --ink:#E8EEE3; --muted:#9DB09F;
+  --brand:#245A34; --line:#2B3A2F; --bot:#1B261E; --user:#2D6A3E; --link:#8FD3A2; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+.app{height:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
+header{position:relative;overflow:hidden;background:var(--brand);color:var(--on-brand);padding:18px 18px 22px;display:flex;align-items:center;gap:14px;flex:none}
+header svg.furrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mark{position:relative;flex:none;width:52px;height:52px;border-radius:50%;background:var(--accent);color:#2A2200;display:grid;place-items:center;font-weight:800;font-size:30px;line-height:1;padding-bottom:6px}
+.titles{position:relative;min-width:0}
+h1{margin:0;font-size:26px;font-weight:800;line-height:1.2}
+.sub{margin:2px 0 0;font-size:14px;opacity:.9}
+.beta{position:relative;margin-inline-start:auto;flex:none;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.5);border-radius:99px;padding:2px 10px}
+main{flex:1;overflow-y:auto;padding:18px 14px 8px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:86%;padding:10px 14px;border-radius:18px;font-size:16px;white-space:pre-wrap;word-wrap:break-word}
+.bot{align-self:flex-start;background:var(--bot);border:1px solid var(--line);border-start-start-radius:4px}
+.user{align-self:flex-end;background:var(--user);color:var(--user-ink);border-start-end-radius:4px}
+.typing{display:flex;gap:5px;padding:14px 16px}
+.typing i{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:b 1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 14px 10px}
+.chip{font:inherit;font-size:15px;font-weight:600;color:var(--link);background:var(--surface);border:1.5px solid var(--link);border-radius:99px;padding:6px 14px;cursor:pointer}
+.chip:active{background:var(--accent);color:#2A2200;border-color:var(--accent)}
+.tray{display:none;gap:8px;padding:8px 14px 0;overflow-x:auto}
+.tray.has{display:flex}
+.th{position:relative;flex:none}
+.th img{width:58px;height:58px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.th button{position:absolute;top:-6px;inset-inline-start:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:13px;line-height:1;cursor:pointer}
+form{flex:none;display:flex;gap:8px;align-items:center;padding:10px 12px 12px;background:var(--surface);border-top:1px solid var(--line)}
+input[type=text]{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:10px 16px}
+input::placeholder{color:var(--muted)}
+.btn{flex:none;width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;font:inherit}
+.send{background:var(--brand);color:#fff}
+.mic{background:var(--accent);color:#2A2200}
+.clip{background:var(--bg);color:var(--ink);border:1px solid var(--line);display:none}
+.mic.on{outline:3px solid var(--brand);animation:p 1.1s infinite}
+@keyframes p{50%{transform:scale(1.08)}}
+.btn svg{width:22px;height:22px;fill:currentColor}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.cards{align-self:stretch;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-inline-start:5px solid var(--accent);border-radius:12px;padding:10px 14px}
+.card img.ph{width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block}
+.card b{display:block;font-size:16px}
+.card span{font-size:14px;color:var(--muted)}
+.card .price{margin-top:2px;font-weight:800;font-size:16px}
+.contact{display:flex;gap:8px;margin-top:8px}
+.cta{font:inherit;font-weight:800;font-size:14px;text-decoration:none;border-radius:99px;padding:4px 18px;display:inline-block}
+.cta.tel{background:var(--accent);color:#2A2200}
+.cta.wa{background:#25D366;color:#06371A}
+.photos{display:flex;gap:6px;margin:8px 0}
+.photos img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.acts{display:flex;gap:8px;margin-top:8px}
+.yes{font:inherit;font-weight:800;font-size:15px;background:var(--accent);color:#2A2200;border:0;border-radius:99px;padding:6px 18px;cursor:pointer}
+.no{font:inherit;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:99px;padding:6px 18px;cursor:pointer}
+.del{margin-top:6px;font:inherit;font-size:13px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:99px;padding:2px 12px;cursor:pointer}
+@media (prefers-reduced-motion: reduce){.typing i,.mic.on{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <svg class="furrows" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+      <g fill="none" stroke="#E6B422" stroke-opacity=".28" stroke-width="2">
+        <path d="M0 62 Q100 42 200 62 T400 62"/><path d="M0 76 Q100 56 200 76 T400 76"/><path d="M0 90 Q100 70 200 90 T400 90"/>
+      </g>
+    </svg>
+    <div class="mark" aria-hidden="true">ح</div>
+    <div class="titles"><h1>حراث</h1><p class="sub">معدات زراعية بإيجار سهل، من مزارع لمزارع</p></div>
+    <span class="beta">محرك محلي</span>
+  </header>
+  <main id="log" aria-live="polite"></main>
+  <div class="chips" id="chips"></div>
+  <div class="tray" id="tray"></div>
+  <form id="form" autocomplete="off">
+    <button type="button" class="btn mic" id="mic" aria-label="تحدث بصوتك"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
+    <button type="button" class="btn clip" id="clip" style="display:grid" aria-label="إرفاق صور"><svg viewBox="0 0 24 24"><path d="M16.5 6.5v9a4.5 4.5 0 0 1-9 0V5a3 3 0 0 1 6 0v9.5a1.5 1.5 0 0 1-3 0V6.5H9.5v8a3 3 0 0 0 6 0V5a5 5 0 0 0-10 0v10.5a6.5 6.5 0 0 0 13 0v-9z"/></svg></button>
+    <input id="text" type="text" placeholder="اكتب طلبك هنا…" enterkeyhint="send" aria-label="رسالتك">
+    <button class="btn send" type="submit" aria-label="إرسال"><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+  </form>
+</div>
+
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script src="dialog.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

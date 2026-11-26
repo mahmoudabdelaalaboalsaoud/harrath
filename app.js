@@ -241,6 +241,12 @@ function afterLogin(){
   if (S.confirming && S.mode === "owner"){ show("chat"); reply(saveDraft()); }
   else renderAccount();
 }
+function googleLogin(){
+  if (S.confirming && S.mode === "owner"){
+    try{ sessionStorage.setItem("harrath_pending", JSON.stringify({draft: S.draft, photos: PHOTOS})); }catch(e){}
+  }
+  AUTH.google();
+}
 function renderAccount(){
   var el = $("v-account"); el.innerHTML = "";
   el.appendChild(h("h2", {text: "حسابي"}));
@@ -253,9 +259,12 @@ function renderAccount(){
     return;
   }
   el.appendChild(h("p", {class: "muted", text: "سجّل دخول علشان تضيف معداتك وتعدّل فيها."}));
+  el.appendChild(h("button", {type: "button", class: "gbtn", onclick: googleLogin}, [h("b", {text: "G", class: "gl"}), h("span", {text: "الدخول بجوجل"})]));
+  el.appendChild(h("p", {class: "muted", text: "أو بالإيميل:"}));
   var email = h("input", {type: "email", class: "field", placeholder: "الإيميل", autocomplete: "email", "aria-label": "الإيميل"});
   var pw = h("input", {type: "password", class: "field", placeholder: "كلمة السر (6 على الأقل)", autocomplete: "current-password", "aria-label": "كلمة السر"});
   var msg = h("p", {class: "msgline"});
+  if (AUTH.hashErr){ msg.className = "msgline err"; msg.textContent = "تعذّر الدخول بجوجل: " + AUTH.hashErr; AUTH.hashErr = ""; }
   function go(kind){
     var e = email.value.trim(), p = pw.value;
     if (!e || !p){ msg.className = "msgline err"; msg.textContent = "اكتب الإيميل وكلمة السر."; return; }
@@ -334,3 +343,13 @@ else {
   });
 }
 drawNav(); setChips([]); syncHome();
+AUTH.ready.then(function(ok){
+  if (!ok){ if (AUTH.hashErr) show("account"); return; }
+  STORE.refresh(); drawDrawerFoot();
+  var p = null;
+  try{ p = JSON.parse(sessionStorage.getItem("harrath_pending") || "null"); sessionStorage.removeItem("harrath_pending"); }catch(e){}
+  if (p && p.draft){
+    S.mode = "owner"; S.draft = p.draft; PHOTOS = (p.photos || []).filter(okPhoto); S.confirming = true;
+    drawTray(); show("chat"); add("رجعت من تسجيل الدخول 👍", "bot"); reply(saveDraft());
+  } else show("account");
+});

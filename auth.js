@@ -68,3 +68,30 @@ var AUTH = {
   }
 };
 AUTH.load();
+
+/* الدخول بجوجل (عن طريق Supabase) */
+AUTH.hashErr = "";
+AUTH.google = function(){
+  location.href = SUPABASE_URL + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(location.origin + location.pathname);
+};
+AUTH.fromHash = function(){
+  var self = this, hs = location.hash || "";
+  if (hs.indexOf("access_token=") < 0){
+    if (/error_description=/.test(hs)){
+      self.hashErr = decodeURIComponent((hs.match(/error_description=([^&]*)/) || [])[1] || "").replace(/\+/g, " ");
+      try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+    }
+    return Promise.resolve(false);
+  }
+  var p = {};
+  hs.replace(/^#/, "").split("&").forEach(function(kv){ var i = kv.indexOf("="); if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+  try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+  return fetch(SUPABASE_URL + "/auth/v1/user", {headers: {apikey: SUPABASE_KEY, Authorization: "Bearer " + p.access_token}})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(u){
+      if (!u || !u.id) return false;
+      self.apply({access_token: p.access_token, refresh_token: p.refresh_token, expires_in: parseInt(p.expires_in, 10) || 3600, user: u});
+      return true;
+    }).catch(function(){ return false; });
+};
+AUTH.ready = AUTH.fromHash();

@@ -52,7 +52,7 @@ function showConfirm(){
   var acts = document.createElement("div"); acts.className = "acts";
   var yes = document.createElement("button"); yes.type = "button"; yes.className = "yes"; yes.textContent = "تأكيد ورفع المعدة";
   var no = document.createElement("button"); no.type = "button"; no.className = "no"; no.textContent = "تعديل";
-  yes.addEventListener("click", function(){ acts.remove(); var r = saveDraft(); drawTray(); reply(r); });
+  yes.addEventListener("click", function(){ acts.remove(); reply(saveDraft()); });
   no.addEventListener("click", function(){ acts.remove(); S.confirming = false; reply({t:"تمام، قولّي إيه اللي تغيّره (مثلًا: السعر 1400)."}); text.focus(); });
   acts.appendChild(yes); acts.appendChild(no); box.appendChild(acts);
   log.appendChild(box); log.scrollTop = log.scrollHeight;
@@ -72,14 +72,17 @@ function setChips(list){
 }
 function reply(r){
   var t = add("", "bot"); t.className = "msg bot typing"; t.innerHTML = "<i></i><i></i><i></i>";
-  setTimeout(function(){
+  var wait = new Promise(function(res){ setTimeout(res, 450); });
+  Promise.all([Promise.resolve(r), wait]).then(function(a){
+    r = a[0];
     t.className = "msg bot"; t.textContent = r.t || "";
     if (!r.t) t.remove();
     if (r.cards && r.cards.length) showCards(r.cards);
     if (r.confirm) showConfirm();
     setChips(r.chips || []);
+    drawTray();
     log.scrollTop = log.scrollHeight;
-  }, 450);
+  });
 }
 function send(q){
   q = String(q).trim();

@@ -18,11 +18,11 @@ function govChips(type){
   f.forEach(function(x){ if (gs.indexOf(x.g) < 0) gs.push(x.g); });
   return (gs.length ? gs : ["المنيا","الشرقية","البحيرة","كفر الشيخ"]).slice(0, 4);
 }
-function learnAlias(tok, kind, key){ LEX.alias[tok] = {k:kind, key:key}; LEX.stats.learned++; saveLex(); }
+function learnAlias(tok, kind, key){ LEX.alias[tok] = {k:kind, key:key}; LEX.stats.learned++; saveLex(); if (kind !== "ignore") STORE.suggest("alias", tok, kind, key); }
 function bumpCand(tok, kind, key){
   var id = kind + ":" + tok, c = LEX.cand[id] || {n:0};
   c.n++; LEX.cand[id] = c;
-  if (c.n >= 2){ LEX.alias[tok] = {k:kind, key:key}; delete LEX.cand[id]; LEX.stats.learned++; }
+  if (c.n >= 2){ LEX.alias[tok] = {k:kind, key:key}; delete LEX.cand[id]; LEX.stats.learned++; STORE.suggest("alias", tok, kind, key); }
   saveLex();
 }
 function seasonNote(crop){
@@ -42,7 +42,7 @@ function clarify(u, text){
     }};
   });
   chips.push({l:"طلب تاني", fn:function(){
-    LEX.unmet[u] = (LEX.unmet[u] || 0) + 1; saveLex();
+    LEX.unmet[u] = (LEX.unmet[u] || 0) + 1; saveLex(); STORE.suggest("unmet", u);
     return {t:"سجّلت إن في ناس بتدور على «" + u + "»، وده بيساعدنا نضيفها للمنصة.", chips:START};
   }});
   chips.push({l:"مش معدة", fn:function(){
@@ -66,7 +66,7 @@ function results(F){
     else if (all.length){ list = all; head = "مفيش " + F.type + " قريبة من " + F.gov + "، دي المتاح في محافظات تانية:"; }
   }
   if (!list.length){
-    LEX.unmet[F.type] = (LEX.unmet[F.type] || 0) + 1; saveLex();
+    LEX.unmet[F.type] = (LEX.unmet[F.type] || 0) + 1; saveLex(); STORE.suggest("unmet", F.type);
     return {t:"لسه مفيش " + F.type + " على المنصة. سجّلت إن في ناس بتدور عليها علشان نشجّع أصحاب المعدات يضيفوها.", chips:START};
   }
   list = list.slice(0, 4);
@@ -133,11 +133,16 @@ function ownerFlow(text){
   return nextOwner();
 }
 function saveDraft(){
+  if (S.saving) return Promise.resolve({t:"استنى ثواني، بنرفع المعدة…"});
   var d = S.draft, name = d.type + (d.brand ? " " + d.brand : "") + (d.hp ? " " + d.hp + " حصان" : "");
-  var it = {id:"e" + Date.now(), t:d.type, n:name, g:d.gov, p:fmt(d.price) + " جنيه " + d.unit, phone:d.phone, photos:PHOTOS.slice(), mine:true, at:Date.now()};
-  if (!STORE.addEq(it)) return {t:"معرفتش أحفظ المعدة (المساحة ممتلئة). جرّب صور أقل."};
-  resetAll();
-  return {t:"تمام، معدتك اترفعت وبقت ظاهرة للمزارعين 👍\nتحب تضيف معدة تانية ولا تدور على معدة؟", chips:START, saved:true};
+  var it = {t:d.type, n:name, g:d.gov, price:d.price, unit:d.unit, p:fmt(d.price) + " جنيه " + d.unit, phone:d.phone, photos:PHOTOS.slice()};
+  S.saving = true;
+  return STORE.addEq(it).then(function(ok){
+    S.saving = false;
+    if (!ok) return {t:"معرفتش أرفع المعدة دلوقتي. اتأكد من النت وجرّب تاني.", confirm:true};
+    resetAll();
+    return {t:"تمام، معدتك اترفعت وبقت ظاهرة للمزارعين 👍\nتحب تضيف معدة تانية ولا تدور على معدة؟", chips:START, saved:true};
+  });
 }
 function statsReply(){
   var al = Object.keys(LEX.alias).filter(function(k){ return LEX.alias[k].k !== "ignore"; });

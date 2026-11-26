@@ -1,0 +1,5 @@
+/* config.js
+   إعدادات Supabase. الرابط والمفتاح العام (publishable) مصمّمين يظهروا في الموقع.
+   ممنوع تحط هنا مفتاح service_role أو secret أبدًا. */
+var SUPABASE_URL = "https://crtpbjqfwjvfrmjqomge.supabase.co";
+var SUPABASE_KEY = "sb_publishable_2TZt8MD_NDWCTNC-AhtSAg_2nbLDbCy";

@@ -79,6 +79,7 @@ function results(F){
   S.ask = null;
   return {t:s + head + note, cards:list, chips:[
     {l:"معدة تانية", fn:function(){ S.farmer.type = null; return {t:"محتاج أنهي معدة؟", chips:typeChips()}; }},
+    {l:"افتح المعرض", fn:function(){ openGallery({type:F.type, gov:F.gov}); return {t:""}; }},
     {l:"غيّر المحافظة", fn:function(){ S.farmer.gov = null; S.ask = "gov"; return {t:"في أنهي محافظة؟", chips:govChips(F.type)}; }}
   ]};
 }
@@ -134,6 +135,8 @@ function ownerFlow(text){
 }
 function saveDraft(){
   if (S.saving) return Promise.resolve({t:"استنى ثواني، بنرفع المعدة…"});
+  if (!AUTH.uid) return Promise.resolve({t:"علشان ترفع معدتك لازم تسجّل دخول الأول (دقيقة واحدة). بياناتك محفوظة وهكمّل بعد التسجيل.",
+    chips:[{l:"تسجيل الدخول", fn:function(){ show("account"); return {t:""}; }}]});
   var d = S.draft, name = d.type + (d.brand ? " " + d.brand : "") + (d.hp ? " " + d.hp + " حصان" : "");
   var it = {t:d.type, n:name, g:d.gov, price:d.price, unit:d.unit, p:fmt(d.price) + " جنيه " + d.unit, phone:d.phone, photos:PHOTOS.slice()};
   S.saving = true;

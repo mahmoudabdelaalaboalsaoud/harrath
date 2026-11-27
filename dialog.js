@@ -142,7 +142,14 @@ function saveDraft(){
   S.saving = true;
   return STORE.addEq(it).then(function(ok){
     S.saving = false;
-    if (!ok) return {t:"معرفتش أرفع المعدة دلوقتي. " + (STORE.lastError ? "تفاصيل الخطأ: " + STORE.lastError : "اتأكد من النت وجرّب تاني."), confirm:true};
+    if (!ok){
+      var le = STORE.lastError || "";
+      var why = /max equipment/.test(le) ? "وصلت للحد الأقصى: 30 معدة للحساب الواحد."
+        : /too many uploads/.test(le) ? "رفعت معدات كتير في ساعة واحدة، جرّب بعد شوية."
+        : /^photo/.test(le) ? "معرفتش أرفع الصور (" + le + ")."
+        : le ? "تفاصيل الخطأ: " + le : "اتأكد من النت وجرّب تاني.";
+      return {t:"معرفتش أرفع المعدة دلوقتي. " + why, confirm:true};
+    }
     resetAll();
     return {t:"تمام، معدتك اترفعت وبقت ظاهرة للمزارعين 👍\nتحب تضيف معدة تانية ولا تدور على معدة؟", chips:START, saved:true};
   });

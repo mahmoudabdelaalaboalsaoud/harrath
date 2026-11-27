@@ -20,7 +20,7 @@ function listOf(kind){ var a = []; VOC.forEach(function(e){ if (e.k === kind && 
 var TYPES = listOf("type"), GOVS = listOf("gov"), UNITS3 = ["في اليوم", "للفدان", "في الساعة"];
 
 /* التنقل */
-var VIEWS = ["chat", "gallery", "mine", "account"], cur = "chat";
+var VIEWS = ["chat", "gallery", "mine", "account", "review"], cur = "chat";
 function show(v){
   cur = v;
   VIEWS.forEach(function(n){ $("v-" + n).hidden = n !== v; });
@@ -28,6 +28,7 @@ function show(v){
   if (v === "gallery") renderGallery();
   if (v === "mine") renderMine();
   if (v === "account") renderAccount();
+  if (v === "review") renderReview();
   drawNav();
 }
 function syncHome(){ document.body.classList.toggle("home", cur === "chat" && !log.children.length); }
@@ -48,12 +49,46 @@ $("scrim").addEventListener("click", closeDrawer);
 $("sw").addEventListener("click", function(e){ if (e.target === $("sw")) closeSheet(); });
 document.addEventListener("keydown", function(e){ if (e.key === "Escape"){ closeDrawer(); closeSheet(); } });
 
+var installEvt = null;
+window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); installEvt = e; drawNav(); });
+window.addEventListener("appinstalled", function(){ installEvt = null; drawNav(); });
+function installApp(){
+  if (!installEvt) return;
+  installEvt.prompt();
+  installEvt.userChoice.then(function(){ installEvt = null; drawNav(); closeDrawer(); }).catch(function(){});
+}
+function renderReview(){
+  var el = $("v-review"); el.innerHTML = "";
+  el.appendChild(h("h2", {text: "مراجعة الكلمات"}));
+  if (!STORE.admin){ el.appendChild(h("p", {class: "muted", text: "الصفحة دي للمشرف فقط."})); return; }
+  var KL = {type: "نوع معدة", gov: "محافظة", crop: "محصول"};
+  STORE.loadReview().then(function(rows){
+    var words = rows.filter(function(r){ return r.kind === "alias"; }), unmet = rows.filter(function(r){ return r.kind === "unmet"; });
+    el.appendChild(h("p", {class: "muted", text: "كلمات اقترح الوكيل يتعلمها (" + words.length + "). اعتمد الصح بس، والباقي ارفضه."}));
+    if (!words.length) el.appendChild(h("p", {class: "muted", text: "مفيش كلمات منتظرة مراجعة."}));
+    words.forEach(function(r){
+      var c = h("div", {class: "card"}, [h("b", {text: "«" + r.term + "»"}), h("span", {text: "معناها: " + (KL[r.meaning_kind] || r.meaning_kind) + " ← " + r.meaning_key})]);
+      var done = function(ok){ return function(){ STORE.reviewSet(r.id, ok).then(function(x){ if (x.ok) c.remove(); }); }; };
+      c.appendChild(h("div", {class: "mrow"}, [h("button", {type: "button", class: "pri", text: "اعتماد", onclick: done(true)}), h("button", {type: "button", class: "sec danger", text: "رفض", onclick: done(false)})]));
+      el.appendChild(c);
+    });
+    el.appendChild(h("h2", {text: "طلبات مش متوفرة (" + unmet.length + ")"}));
+    if (!unmet.length) el.appendChild(h("p", {class: "muted", text: "لسه مفيش."}));
+    unmet.forEach(function(r){
+      var c = h("div", {class: "card"}, [h("b", {text: r.term})]);
+      c.appendChild(h("div", {class: "mrow"}, [h("button", {type: "button", class: "sec", text: "تم / إخفاء", onclick: function(){ STORE.reviewSet(r.id, false).then(function(x){ if (x.ok) c.remove(); }); }})]));
+      el.appendChild(c);
+    });
+  });
+}
 function drawNav(){
   var nav = $("nav"); nav.innerHTML = "";
   [["chat", "💬", "محادثة جديدة", newChat], ["gallery", "🚜", "المعرض", function(){ openGallery(); }],
    ["mine", "📦", "معداتي", function(){ show("mine"); }], ["account", "👤", "حسابي", function(){ show("account"); }]
-  ].forEach(function(n){
-    nav.appendChild(h("button", {type: "button", class: cur === n[0] ? "on" : "", onclick: n[3]}, [h("span", {text: n[1]}), h("span", {text: n[2]})]));
+  ].concat(STORE.admin ? [["review", "🛡️", "مراجعة الكلمات", function(){ show("review"); }]] : [])
+   .concat(installEvt ? [["", "📲", "ثبّت التطبيق", function(){ installApp(); }]] : [])
+   .forEach(function(n){
+    nav.appendChild(h("button", {type: "button", class: n[0] && cur === n[0] ? "on" : "", onclick: n[3]}, [h("span", {text: n[1]}), h("span", {text: n[2]})]));
   });
 }
 function drawDrawerFoot(){
@@ -294,10 +329,10 @@ function shrink(f){
     fr.onload = function(){
       var im = new Image();
       im.onload = function(){
-        var s = Math.min(1, 640 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+        var s = Math.min(1, 960 / Math.max(im.width, im.height)), c = document.createElement("canvas");
         c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
         c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-        res(c.toDataURL("image/jpeg", 0.6));
+        res(c.toDataURL("image/jpeg", 0.72));
       };
       im.onerror = rej; im.src = fr.result;
     };
@@ -312,7 +347,7 @@ file.addEventListener("change", function(){
     return p.then(function(){
       return shrink(f).then(function(u){
         var total = PHOTOS.reduce(function(n, s){ return n + s.length; }, 0) + u.length;
-        if (total > 200000){ add("الصور كبيرة شوية، جرّب صور أقل.", "bot"); return; }
+        if (total > 700000){ add("الصور كبيرة شوية، جرّب صور أقل.", "bot"); return; }
         PHOTOS.push(u);
       }).catch(function(){ add("معرفتش أقرا إحدى الصور.", "bot"); });
     });
@@ -353,3 +388,7 @@ AUTH.ready.then(function(ok){
     drawTray(); show("chat"); add("رجعت من تسجيل الدخول 👍", "bot"); reply(saveDraft());
   } else show("account");
 });
+STORE.onAdmin = drawNav;
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+  window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+}

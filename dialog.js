@@ -12,6 +12,8 @@ function saveLex(){ if (typeof STORE !== "undefined" && STORE.saveLex) STORE.sav
 function resetAll(){ S.mode = null; S.draft = {}; S.ask = null; S.confirming = false; S.skipPhotos = false; S.farmer = {}; PHOTOS = []; }
 function num(p){ return parseInt(String(p).replace(/[^0-9]/g, ""), 10) || 0; }
 function fmt(n){ return Math.round(n).toLocaleString("en-US"); }
+function ownerGovChips(){ return ["البحيرة","الشرقية","المنيا","كفر الشيخ","أسيوط","شمال سيناء"]; }
+function sinaiAsk(){ return {t:"شمال سيناء ولا جنوب سيناء؟", chips:["شمال سيناء","جنوب سيناء"]}; }
 function typeChips(){ return ["جرار","حصادة","رشاش","محراث"]; }
 function govChips(type){
   var gs = [], f = getFleet().filter(function(x){ return !type || x.t === type; });
@@ -91,6 +93,7 @@ function farmerFlow(text){
   if (g){ F.gov = g.key; if (g.d > 0) bumpCand(g.t, "gov", g.key); }
   if (cr) F.crop = cr.key;
   if (a) F.area = parseFloat(a[1]);
+  if (!F.gov && /سينا/.test(text)) return sinaiAsk();
   if (!F.type && !F.crop){
     var u = unknownToken(text);
     if (u) return clarify(u, text);
@@ -107,7 +110,7 @@ function farmerFlow(text){
 function nextOwner(){
   var d = S.draft;
   if (!d.type){ S.ask = "type"; return {t:"تمام! المعدة دي نوعها إيه؟ (جرار، حصادة، رشاش...)", chips:typeChips()}; }
-  if (!d.gov){ S.ask = "gov"; return {t:"المعدة موجودة في أنهي محافظة؟", chips:govChips()}; }
+  if (!d.gov){ S.ask = "gov"; return {t:"المعدة موجودة في أنهي محافظة؟", chips:ownerGovChips()}; }
   if (!d.price){ S.ask = "price"; return {t:"سعر الإيجار كام؟ (مثلًا: 1300 أو «ألف وتلتميت»)"}; }
   if (!d.unit){ S.ask = "unit"; return {t:"والسعر ده لليوم ولا للفدان ولا للساعة؟", chips:["في اليوم","للفدان","في الساعة"]}; }
   if (!d.phone){ S.ask = "phone"; return {t:"رقم موبايلك للتواصل؟ (هيظهر للمزارعين)"}; }
@@ -123,13 +126,14 @@ function ownerFlow(text){
   if (x.phone) d.phone = x.phone;
   if (x.hp) d.hp = x.hp;
   if (x.brand) d.brand = x.brand;
+  if (!d.gov && !x.gov && /سينا/.test(text)) return sinaiAsk();
   if (x.unit) d.unit = x.unit;
   if (x.num >= 20 && x.num <= 50000 && (x.unit || had === "price" || had === "unit" || /(سعر|جنيه)/.test(text))) d.price = x.num;
   if (had === "photos" && /(^| )(من غير|بدون|مفيش|لا|كفايه)( |$)/.test(text)) S.skipPhotos = true;
   if (had === "type" && !d.type){ var u = unknownToken(text); if (u) return clarify(u, text); }
   if (had === "phone" && !d.phone) return {t:"الرقم مش واضح. اكتبه 11 رقم وبيبدأ بـ010 أو 011 أو 012 أو 015."};
   if (had === "price" && !d.price) return {t:"مفهمتش السعر. اكتبه بالأرقام زي 1300 أو بالكلام زي «ألف وتلتميت»."};
-  if (had === "gov" && !d.gov) return {t:"مش عارف المحافظة دي. اكتب اسمها زي المنيا أو البحيرة.", chips:govChips()};
+  if (had === "gov" && !d.gov) return {t:"مش عارف المحافظة دي. اكتب اسمها زي المنيا أو البحيرة أو شمال سيناء.", chips:ownerGovChips()};
   S.confirming = false;
   return nextOwner();
 }

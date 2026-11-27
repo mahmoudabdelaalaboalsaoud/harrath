@@ -6,7 +6,11 @@ function norm(s){
     .replace(/[\u0660-\u0669]/g, function(c){ return c.charCodeAt(0) - 1632; })
     .replace(/[\u06F0-\u06F9]/g, function(c){ return c.charCodeAt(0) - 1776; })
     .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
-    .replace(/[^\u0621-\u064A0-9a-z.+ ]/g, " ").replace(/\s+/g, " ").trim();
+    .replace(/[^\u0621-\u064A0-9a-z.+ ]/g, " ").replace(/([\u0621-\u064Aa-z])\1{2,}/g, "$1").replace(/\s+/g, " ").trim();
+}
+/* تبسيط الحروف المتشابهة في الكتابة العامية (ز/ذ، س/ص/ث، ت/ط، ض/ظ، ك/ق) للمقارنة التقريبية */
+function sloppy(s){
+  return s.replace(/[ثص]/g, "س").replace(/ذ/g, "ز").replace(/ظ/g, "ض").replace(/ط/g, "ت").replace(/ق/g, "ك").replace(/ء/g, "");
 }
 function lev(a, b){
   var m = a.length, n = b.length, i, j, p = [], c;
@@ -23,7 +27,7 @@ function lev(a, b){
 }
 var LEX = LEX || {alias:{}, cand:{}, unmet:{}, stats:{msgs:0, learned:0}};
 var VOC = [];
-function addV(kind, key, words){ words.forEach(function(w){ VOC.push({k:kind, key:key, w:norm(w)}); }); }
+function addV(kind, key, words){ words.forEach(function(w){ var n = norm(w); VOC.push({k:kind, key:key, w:n, s:sloppy(n)}); }); }
 
 function variants(t){
   var v = [t], m = t.match(/^(?:وال|بال|لل|ال|و|ب|ل|ف)(.{3,})$/);
@@ -43,7 +47,11 @@ function matchEntity(kind, text){
       for (k = 0; k < vs.length; k++){
         v = vs[k];
         if (v === e.w) d = 0;
-        else if (v.length >= 4 && e.w.length >= 4){ th = e.w.length >= 7 ? 2 : 1; d = lev(v, e.w); if (d > th) continue; }
+        else if (v.length >= 4 && e.w.length >= 4){
+          th = e.w.length >= 7 ? 2 : 1;
+          if (sloppy(v) === e.s) d = 1;
+          else { d = lev(sloppy(v), e.s); if (d > th) continue; if (d === 0) d = 1; }
+        }
         else continue;
         if (!best || d < best.d) best = {key:e.key, d:d, t:toks[j]};
       }
@@ -86,7 +94,7 @@ function parseNum(text){
     t = toks[i];
     if (/^[0-9]+(\.[0-9]+)?$/.test(t)){ cur = parseFloat(t); found = true; }
     else if (isK(t)){ total += (cur || 1) * 1000; cur = 0; found = true; }
-    else { w = numWord(t); if (w != null){ cur += w; found = true; } }
+    else { w = numWord(t); if (w != null){ if ((w === 0.5 || w === 0.25) && total > 0 && cur === 0) total += w * 1000; else cur += w; found = true; } }
   }
   return found ? total + cur : 0;
 }
@@ -98,7 +106,7 @@ function extractOwner(text){
   if (mm){ o.hp = mm[1]; t = t.replace(mm[0], " "); }
   ty = matchEntity("type", t); if (ty) o.type = ty.key;
   g = matchEntity("gov", t); if (g) o.gov = g.key;
-  if (/(^| )(يوم|اليوم|يوميا)( |$)/.test(t)) o.unit = "في اليوم";
+  if (/(^| )(يوم|اليوم|لليوم|باليوم|يوميا|يومي|بيوم|يوميه|اليوميه)( |$)/.test(t)) o.unit = "في اليوم";
   else if (/فدان/.test(t)) o.unit = "للفدان";
   else if (/ساعه/.test(t)) o.unit = "في الساعة";
   for (i = 0; i < BRANDS.length; i++){ if ((" " + t + " ").indexOf(" " + norm(BRANDS[i]) + " ") > -1){ o.brand = BRANDS[i]; break; } }

@@ -4,7 +4,7 @@ var S = {mode:null, draft:{}, ask:null, confirming:false, skipPhotos:false, farm
 var PHOTOS = [];
 var START = ["محتاج جرار في المنيا","عايز كومبين للقمح","عندي جرار وعايز أأجّره"];
 
-var OWNER_RE = /(عندي|معايا|املك|ملكي|للايجار|اعرض|اضيف|اضف|ارفع|اسجل|معدتي)/;
+var OWNER_RE = /(عندي|معايا|املك|ملكي|للايجار|اعرض|اضيف|اضف|ارفع|اسجل|معدتي|معداتي|بتاعتي|بتاعي|3andy|3andi|(اجر|اؤجر|اوجر|هاجر|هؤجر) (معدت|معداتي|جراري|حصادتي))/;
 var FARMER_RE = /(محتاج|ادور|دور علي|ابحث|عندكم)/;
 STOP.push("معده", "تانيه", "ياريت", "ارفع", "ثبت", "اكد", "موافق", "اوكي", "تمام");
 function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
@@ -164,15 +164,61 @@ function statsReply(){
   return {t:"📊 إحصائيات التعلم:\n• رسائل اتعاملت معاها: " + LEX.stats.msgs + "\n• كلمات اتعلمتها: " + al.length + (al.length ? " (" + al.slice(-5).join("، ") + ")" : "") +
     "\n• أكتر طلبات مش متوفرة: " + (um.length ? um.map(function(k){ return k + " (" + LEX.unmet[k] + ")"; }).join("، ") : "لسه مفيش")};
 }
+function monthsOf(a){ return a.map(function(m){ return MONTHS[m - 1]; }).join(" و"); }
+function rangeFor(type, gov){
+  var list = getFleet().filter(function(x){ return x.t === type && (!gov || x.g === gov); });
+  if (!list.length) return "";
+  var by = {};
+  list.forEach(function(x){
+    var u = x.unit || (/فدان/.test(x.p) ? "للفدان" : /ساعة/.test(x.p) ? "في الساعة" : "في اليوم"), n = x.price || num(x.p);
+    (by[u] = by[u] || []).push(n);
+  });
+  return Object.keys(by).map(function(u){
+    var a = by[u]; return a.length + " معدة: من " + fmt(Math.min.apply(null, a)) + " لـ " + fmt(Math.max.apply(null, a)) + " جنيه " + u;
+  }).join("\n");
+}
+function smallTalk(text){
+  var n = text.split(" ").length, ty = matchEntity("type", text), g = matchEntity("gov", text), cr = matchEntity("crop", text);
+  if (/(مع السلامه|سلامتك|تصبح على خير|الى اللقاء|باي|^سلام$|bye)/.test(text)) return {t:"مع السلامة! أي وقت محتاج معدة أو عايز تأجّر معدتك أنا موجود."};
+  if (/(شكرا|تسلم|متشكر|مشكور|جزاك|يكرمك|يعطيك العافيه|thanks|thx)/.test(text)) return {t:pick(["العفو! أنا في الخدمة.","ولا يهمك، لو محتاج حاجة تانية قولّي.","تحت أمرك."])};
+  if (n < 7 && /^(السلام عليكم|سلام عليكم|سلام|اهلا|اهلين|مرحبا|مرحبتين|هلا|هلو|هالو|هاي|ازيك|ازيكم|عامل ايه|عاملين ايه|صباح|مساء|يا هلا|hello|hi)/.test(text)){
+    var hi = /صباح/.test(text) ? "صباح النور" : /مساء/.test(text) ? "مساء النور" : /السلام/.test(text) ? "وعليكم السلام ورحمة الله" : "أهلًا بيك";
+    return {t:hi + " في حراث! تدور على معدة ولا عندك معدة وعايز تأجّرها؟", chips:START};
+  }
+  if (/(انت مين|مين انت|ايه ده|ايه حراث|حراث ايه|بتعمل ايه|بتشتغل ازاي|ازاي بتشتغل|الخدمه ايه|ايه الخدمه|ايه فايده|شرح)/.test(text) ||
+      /(مساعده|ساعدني|help|مش فاهم|اعمل ايه)/.test(text))
+    return {t:"أنا وكيل حراث، بوصّل المزارع بصاحب المعدة الزراعية.\n• لو محتاج معدة: اكتب نوعها ومحافظتك (مثلًا: محتاج جرار في المنيا)\n• لو عندك معدة: اكتب «عندي جرار في الفيوم بألف جنيه في اليوم» وأكمّل معاك\nاكتب زي ما تحب، حتى لو بالعامية.", chips:START};
+  if (/(عموله|رسوم|مصاريف|ببلاش|مجانا|مجاني|الاشتراك|اشتراك)/.test(text))
+    return {t:"حراث بيعرّفك على صاحب المعدة. السعر والدفع والنقل بتتفقوا عليهم مع بعض."};
+  if (/(رقم صاحب|رقم المالك|رقم الراجل|ازاي اكلمه|ازاي اتواصل|اتواصل|اكلم صاحب|اكلمه)/.test(text))
+    return {t:"اضغط «اتصل» أو «واتساب» على كارت المعدة. الأزرار بتظهر لما صاحب المعدة يكون حط رقمه."};
+  if (/(نصب|ضمان|امان|موثوق|اضمن|ثقه|حرامي|مضمون)/.test(text))
+    return {t:"حراث بيعرّفك على صاحب المعدة بس. الأفضل تعاين المعدة وتتفق على السعر والمدة قبل أي دفع، ومتدفعش مقدم لحد متعرفوش."};
+  if (/(اعدل|عدل|غير|احذف|امسح|شيل|الغي) (معدت|اعلان|معداتي)/.test(text))
+    return {t:"من القايمة الجانبية افتح «معداتي»، وهتلاقي تعديل وحذف لكل معدة.", chips:[{l:"افتح معداتي", fn:function(){ show("mine"); return {t:""}; }}]};
+  if (/(تسجيل دخول|سجل دخول|حسابي|انشاء حساب|اعمل حساب|حساب جديد)/.test(text))
+    return {t:"تسجيل الدخول بيكون بجوجل أو بالإيميل من صفحة «حسابي».", chips:[{l:"افتح حسابي", fn:function(){ show("account"); return {t:""}; }}]};
+  if (/(المعرض|وريني|اعرض الكل|كل المعدات|اعرضلي كل)/.test(text) && !OWNER_RE.test(text))
+    return {t:"تمام، افتحلك المعرض.", chips:[{l:"افتح المعرض", fn:function(){ openGallery(); return {t:""}; }}]};
+  if (ty && /(بكام|سعر|اسعار|تكلفه|كام الايجار|ايجار كام|متوسط|كام)/.test(text) && !OWNER_RE.test(text)){
+    var r = rangeFor(ty.key, g && g.key);
+    if (r) return {t:"أسعار " + ty.key + (g ? " في " + g.key : "") + " المتاحة دلوقتي (قد تتضمن بيانات تجريبية):\n" + r, chips:["محتاج " + ty.key]};
+  }
+  if (cr && /(امتى|ميعاد|مواعيد|معاد|موسم|مواسم|وقت|ازرع|تزرع|يزرع|احصد|تحصد|يحصد)/.test(text) && CROPS[cr.key]){
+    var c = CROPS[cr.key];
+    return {t:cr.key + " بيتزرع عادةً في " + monthsOf(c.p) + " وبيتحصد في " + monthsOf(c.h) + ". تحب أرشحلك معدات للمرحلة دي؟", chips:["محتاج محراث","محتاج آلة زراعة","محتاج حصادة"]};
+  }
+  return null;
+}
 function handle(raw){
   var text = norm(raw);
   LEX.stats.msgs++;
   if (!text) return {t:"ممكن توضّح أكتر؟"};
   if (/^(ال)?احصا/.test(text)) return statsReply();
-  if (/(الغاء|الغي|ابدا من جديد|من الاول|بلاش)/.test(text)){ resetAll(); return {t:"تمام، نبدأ من الأول. عايز تدور على معدة ولا تأجّر معدتك؟", chips:START}; }
+  if (/(^| )(الغاء|الغي|ابدا من جديد|من الاول|بلاش)( |$)/.test(text)){ resetAll(); return {t:"تمام، نبدأ من الأول. عايز تدور على معدة ولا تأجّر معدتك؟", chips:START}; }
   if (S.confirming && /^(تمام|ايوه|اه|اكد|ثبت|ارفع|موافق|اوكي|ok|yes)( |$)/.test(text)) return saveDraft();
   if (/(شكرا|تسلم|متشكر)/.test(text)) return {t:pick(["العفو! أنا في الخدمة.","ولا يهمك، لو محتاج حاجة تانية قولّي."])};
-  if (/^(سلام|السلام|اهلا|مرحبا|ازيك|هاي|صباح|مساء)/.test(text) && text.split(" ").length < 4) return {t:"أهلًا بيك في حراث! تدور على معدة ولا عندك معدة وعايز تأجّرها؟", chips:START};
+  if (!(S.mode === "owner" && S.ask)){ var st = smallTalk(text); if (st) return st; }
   var ownerSay = OWNER_RE.test(text);
   if (S.mode === "owner" && !ownerSay && FARMER_RE.test(text)) resetAll();
   if (ownerSay || S.mode === "owner") return ownerFlow(text);

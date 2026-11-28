@@ -88,11 +88,11 @@ function results(F){
 function farmerFlow(text){
   S.mode = "farmer";
   var F = S.farmer, ty = matchEntity("type", text), g = matchEntity("gov", text), cr = matchEntity("crop", text);
-  var a = text.match(/([0-9]+(?:\.[0-9]+)?) ?فدان/);
+  var ar = areaFrom(text);
   if (ty){ F.type = ty.key; if (ty.d > 0) bumpCand(ty.t, "type", ty.key); }
   if (g){ F.gov = g.key; if (g.d > 0) bumpCand(g.t, "gov", g.key); }
   if (cr) F.crop = cr.key;
-  if (a) F.area = parseFloat(a[1]);
+  if (ar) F.area = ar;
   if (!F.gov && /سينا/.test(text)) return sinaiAsk();
   if (!F.type && !F.crop){
     var u = unknownToken(text);
@@ -128,7 +128,7 @@ function ownerFlow(text){
   if (x.brand) d.brand = x.brand;
   if (!d.gov && !x.gov && /سينا/.test(text)) return sinaiAsk();
   if (x.unit) d.unit = x.unit;
-  if (x.num >= 20 && x.num <= 50000 && (x.unit || had === "price" || had === "unit" || /(سعر|جنيه)/.test(text))) d.price = x.num;
+  if (x.num >= 20 && x.num <= 50000 && (x.unit || had === "price" || had === "unit" || /(سعر|جنيه)/.test(text) || /(^| )(ب|بسعر|بمبلغ)( |[0-9]|$)/.test(text))) d.price = x.num;
   if (had === "photos" && /(^| )(من غير|بدون|مفيش|لا|كفايه)( |$)/.test(text)) S.skipPhotos = true;
   if (had === "type" && !d.type){ var u = unknownToken(text); if (u) return clarify(u, text); }
   if (had === "phone" && !d.phone) return {t:"الرقم مش واضح. اكتبه 11 رقم وبيبدأ بـ010 أو 011 أو 012 أو 015."};
@@ -163,6 +163,15 @@ function statsReply(){
   var um = Object.keys(LEX.unmet).sort(function(a, b){ return LEX.unmet[b] - LEX.unmet[a]; }).slice(0, 3);
   return {t:"📊 إحصائيات التعلم:\n• رسائل اتعاملت معاها: " + LEX.stats.msgs + "\n• كلمات اتعلمتها: " + al.length + (al.length ? " (" + al.slice(-5).join("، ") + ")" : "") +
     "\n• أكتر طلبات مش متوفرة: " + (um.length ? um.map(function(k){ return k + " (" + LEX.unmet[k] + ")"; }).join("، ") : "لسه مفيش")};
+}
+/* المساحة بالفدان: "10 فدان" و"عشرة فدادين" و"فدانين" و"نص فدان" و"فدان ونص" */
+function areaFrom(text){
+  if (/(^| )[لب]?فدانين( |$)/.test(text)) return 2;
+  if (/(^| )فدان و ?نص( |$)/.test(text)) return 1.5;
+  var m = text.match(/((?:[^ ]+ ){0,3})(فدان|فدادين|فدانات|فدن)( |$)/);
+  if (!m) return 0;
+  var a = parseNum(m[1].trim());
+  return a > 0 && a <= 5000 ? a : 0;
 }
 function monthsOf(a){ return a.map(function(m){ return MONTHS[m - 1]; }).join(" و"); }
 function rangeFor(type, gov){

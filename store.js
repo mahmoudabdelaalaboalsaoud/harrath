@@ -26,7 +26,7 @@ function toItem(r){
 }
 function isMine(x){ return !!AUTH.uid && x.o === AUTH.uid && x.id && String(x.id).indexOf("new") !== 0; }
 var STORE = {
-  k2: "harrath_lex_v1", eq: [], sent: {}, sentN: 0, lastError: "", admin: false, onAdmin: null,
+  k2: "harrath_lex_v1", eq: [], sent: {}, sentN: 0, lastError: "", admin: false, onAdmin: null, loaded: false, onData: null,
   init: function(){
     try{
       var l = JSON.parse(localStorage.getItem(this.k2) || "null");
@@ -54,7 +54,8 @@ var STORE = {
     return sb("equipment?select=*&order=created_at.desc&limit=200")
       .then(function(r){ return r.ok ? r.json() : []; })
       .then(function(rows){ self.eq = rows.map(toItem).filter(function(x){ return x.t && x.n && x.g; }); })
-      .catch(function(){});
+      .catch(function(){})
+      .then(function(){ self.loaded = true; if (self.onData) self.onData(); });
   },
   uploadPhotos: function(list){
     return AUTH.ensure().then(function(){

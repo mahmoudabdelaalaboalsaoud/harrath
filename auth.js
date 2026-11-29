@@ -11,8 +11,41 @@ var AUTH = {
   apply: function(j){
     this.s = {at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000,
       uid: j.user && j.user.id, email: j.user && j.user.email};
+    this.fromUser(j.user);
     this.uid = this.s.uid; this.email = this.s.email;
-    try{ localStorage.setItem(this.K, JSON.stringify(this.s)); }catch(e){}
+    this.save();
+  },
+  fromUser: function(u){
+    if (!u || !this.s) return;
+    var md = u.user_metadata || {};
+    this.s.name = String(md.full_name || md.name || "").slice(0, 60);
+    this.s.phone = String(md.phone || "").replace(/[^0-9]/g, "").slice(0, 11);
+    this.s.gov = String(md.gov || "").slice(0, 30);
+    this.s.created = u.created_at || this.s.created || "";
+  },
+  save: function(){ try{ localStorage.setItem(this.K, JSON.stringify(this.s)); }catch(e){} },
+  loadProfile: function(){
+    var self = this;
+    if (!this.s) return Promise.resolve(false);
+    return this.ensure().then(function(ok){
+      if (!ok) return false;
+      return fetch(SUPABASE_URL + "/auth/v1/user", {headers: {apikey: SUPABASE_KEY, Authorization: "Bearer " + self.token()}})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(u){ if (!u) return false; self.fromUser(u); self.save(); return true; });
+    }).catch(function(){ return false; });
+  },
+  saveProfile: function(p){
+    var self = this;
+    return this.ensure().then(function(ok){
+      if (!ok) return {ok: false, err: "سجّل دخول الأول."};
+      return fetch(SUPABASE_URL + "/auth/v1/user", {method: "PUT",
+        headers: {apikey: SUPABASE_KEY, Authorization: "Bearer " + self.token(), "Content-Type": "application/json"},
+        body: JSON.stringify({data: {full_name: p.name, phone: p.phone, gov: p.gov}})
+      }).then(function(r){
+        if (r.ok) return r.json().then(function(u){ self.fromUser(u); self.save(); return {ok: true}; });
+        return r.text().then(function(t){ return {ok: false, err: r.status + " " + String(t).slice(0, 100)}; });
+      });
+    }).catch(function(){ return {ok: false, err: "مفيش اتصال بالنت."}; });
   },
   clear: function(){
     this.s = null; this.uid = null; this.email = null;

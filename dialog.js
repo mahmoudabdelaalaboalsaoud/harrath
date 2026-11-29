@@ -44,7 +44,7 @@ function clarify(u, text){
     }};
   });
   chips.push({l:"طلب تاني", fn:function(){
-    LEX.unmet[u] = (LEX.unmet[u] || 0) + 1; saveLex(); STORE.suggest("unmet", u);
+    LEX.unmet[u] = (LEX.unmet[u] || 0) + 1; saveLex(); STORE.suggest("unmet", u); STORE.bump("unmet", u);
     return {t:"سجّلت إن في ناس بتدور على «" + u + "»، وده بيساعدنا نضيفها للمنصة.", chips:START};
   }});
   chips.push({l:"مش معدة", fn:function(){
@@ -68,10 +68,11 @@ function results(F){
     else if (all.length){ list = all; head = "مفيش " + F.type + " قريبة من " + F.gov + "، دي المتاح في محافظات تانية:"; }
   }
   if (!list.length){
-    LEX.unmet[F.type] = (LEX.unmet[F.type] || 0) + 1; saveLex(); STORE.suggest("unmet", F.type);
+    LEX.unmet[F.type] = (LEX.unmet[F.type] || 0) + 1; saveLex(); STORE.suggest("unmet", F.type); STORE.bump("unmet", F.type);
     return {t:"لسه مفيش " + F.type + " على المنصة. سجّلت إن في ناس بتدور عليها علشان نشجّع أصحاب المعدات يضيفوها.", chips:START};
   }
   list = list.slice(0, 4);
+  STORE.bump("type", F.type); STORE.bump("gov", F.gov);
   var note = "";
   if (F.area){
     var cs = list.filter(function(x){ return /فدان/.test(x.p); }).map(function(x){ return num(x.p) * F.area; });
@@ -110,10 +111,20 @@ function farmerFlow(text){
 function nextOwner(){
   var d = S.draft;
   if (!d.type){ S.ask = "type"; return {t:"تمام! المعدة دي نوعها إيه؟ (جرار، حصادة، رشاش...)", chips:typeChips()}; }
-  if (!d.gov){ S.ask = "gov"; return {t:"المعدة موجودة في أنهي محافظة؟", chips:ownerGovChips()}; }
+  if (!d.gov){
+    S.ask = "gov";
+    var pg = AUTH.s && AUTH.s.gov, gc = ownerGovChips();
+    if (pg) gc = [{l:"من حسابي: " + pg, fn:function(){ S.draft.gov = pg; return nextOwner(); }}].concat(gc.filter(function(x){ return x !== pg; }).slice(0, 5));
+    return {t:"المعدة موجودة في أنهي محافظة؟", chips:gc};
+  }
   if (!d.price){ S.ask = "price"; return {t:"سعر الإيجار كام؟ (مثلًا: 1300 أو «ألف وتلتميت»)"}; }
   if (!d.unit){ S.ask = "unit"; return {t:"والسعر ده لليوم ولا للفدان ولا للساعة؟", chips:["في اليوم","للفدان","في الساعة"]}; }
-  if (!d.phone){ S.ask = "phone"; return {t:"رقم موبايلك للتواصل؟ (هيظهر للمزارعين)"}; }
+  if (!d.phone){
+    S.ask = "phone";
+    var pp = AUTH.s && AUTH.s.phone;
+    if (pp) return {t:"رقم موبايلك للتواصل؟ (هيظهر للمزارعين)\nتحب أستخدم الرقم المسجّل في حسابك؟", chips:[{l:"استخدم رقمي: " + pp, fn:function(){ S.draft.phone = pp; return nextOwner(); }}]};
+    return {t:"رقم موبايلك للتواصل؟ (هيظهر للمزارعين)\nوتقدر تسجّله مرة واحدة في «حسابي» وأنا أستخدمه بعد كده.", chips:AUTH.uid ? [{l:"سجّل رقمي في حسابي", fn:function(){ show("account"); return {t:""}; }}] : []};
+  }
   if (!PHOTOS.length && !S.skipPhotos){ S.ask = "photos"; return {t:"ابعت صور للمعدة بزرار الدبوس 📎، أو قول «من غير صور».", chips:["من غير صور"]}; }
   S.ask = null; S.confirming = true;
   return {t:"", confirm:true};
@@ -131,9 +142,34 @@ function ownerFlow(text){
   if (x.num >= 20 && x.num <= 50000 && (x.unit || had === "price" || had === "unit" || /(سعر|جنيه)/.test(text) || /(^| )(ب|بسعر|بمبلغ)( |[0-9]|$)/.test(text))) d.price = x.num;
   if (had === "photos" && /(^| )(من غير|بدون|مفيش|لا|كفايه)( |$)/.test(text)) S.skipPhotos = true;
   if (had === "type" && !d.type){ var u = unknownToken(text); if (u) return clarify(u, text); }
-  if (had === "phone" && !d.phone) return {t:"الرقم مش واضح. اكتبه 11 رقم وبيبدأ بـ010 أو 011 أو 012 أو 015."};
-  if (had === "price" && !d.price) return {t:"مفهمتش السعر. اكتبه بالأرقام زي 1300 أو بالكلام زي «ألف وتلتميت»."};
-  if (had === "gov" && !d.gov) return {t:"مش عارف المحافظة دي. اكتب اسمها زي المنيا أو البحيرة أو شمال سيناء.", chips:ownerGovChips()};
+  var useAcc = /(رقمي.*(حسابي|المسجل|المحفوظ)|حسابي.*رقم|نفس رقمي|خد رقمي|استخدم رقمي|رقمي اللي عندك)/.test(text);
+  if (useAcc && !d.phone){
+    if (AUTH.s && AUTH.s.phone) d.phone = AUTH.s.phone;
+    else return {t:AUTH.uid ? "لسه ما سجّلتش رقمك في حسابك. اكتبه هنا دلوقتي، أو سجّله مرة واحدة من «حسابي» وأنا أستخدمه بعد كده."
+                            : "علشان أستخدم رقمك المسجّل لازم تسجّل دخول وتحفظ رقمك في «حسابي». أو اكتبه هنا دلوقتي.",
+                 chips:[{l:AUTH.uid ? "افتح حسابي" : "تسجيل الدخول", fn:function(){ show("account"); return {t:""}; }}]};
+  }
+  var missing = (had === "type" && !d.type) || (had === "gov" && !d.gov) || (had === "price" && !d.price) || (had === "unit" && !d.unit) || (had === "phone" && !d.phone) || (had === "photos" && !S.skipPhotos && !PHOTOS.length);
+  if (missing){
+    var again = nextOwner();
+    if (/^(حاضر|ماشي|اوكي|اوك|تمام|طيب|ايوه|ايوة|اه|اكيد|ok|yes)( |$)/.test(text) && text.split(" ").length < 3)
+      return {t:"تمام 👍 " + again.t, chips:again.chips};
+    var st = smallTalk(text);
+    if (st && st.t) return {t:st.t + "\n\nنكمل في معدتك: " + again.t, chips:again.chips};
+    S.fails = S.fails || {};
+    S.fails[had] = (S.fails[had] || 0) + 1;
+    var msg = "", dg = text.replace(/[^0-9]/g, "").length;
+    if (had === "phone") msg = dg ? "الرقم اللي كتبته " + dg + " رقم، ومحتاج 11 رقم بيبدأ بـ010 أو 011 أو 012 أو 015. مثال: 01012345678" : "اكتب رقم موبايلك (11 رقم) زي: 01012345678";
+    else if (had === "price") msg = x.unit ? "تمام، السعر " + d.unit + ". كام جنيه؟ (مثلًا 1300 أو «ألف وتلتميت»)" : "مفهمتش السعر. اكتبه بالأرقام زي 1300 أو بالكلام زي «ألف وتلتميت».";
+    else if (had === "photos") msg = "ابعت صورة بزرار الدبوس 📎 أو قول «من غير صور».";
+    else if (had === "gov") msg = "مش عارف المحافظة دي. اكتب اسمها زي المنيا أو البحيرة أو شمال سيناء.";
+    else if (had === "unit") msg = "قولّي السعر ده لليوم ولا للفدان ولا للساعة؟";
+    else msg = "نوع المعدة إيه؟ (جرار، حصادة، رشاش...)";
+    var ch = again.chips ? again.chips.slice() : [];
+    if (S.fails[had] >= 2) ch.push({l:"إلغاء الإضافة", fn:function(){ resetAll(); return {t:"تمام، لغيت إضافة المعدة. تحب تدور على معدة ولا تبدأ من جديد؟", chips:START}; }});
+    return {t:msg, chips:ch};
+  }
+  S.fails = {};
   S.confirming = false;
   return nextOwner();
 }
@@ -188,6 +224,12 @@ function rangeFor(type, gov){
 }
 function smallTalk(text){
   var n = text.split(" ").length, ty = matchEntity("type", text), g = matchEntity("gov", text), cr = matchEntity("crop", text);
+  if (/(انا اسمي ايه|اسمي ايه|تعرف عني ايه|ايه اللي تعرفه عني|انا مين|مين انا|بياناتي)/.test(text)){
+    if (!AUTH.uid) return {t:"مش عارف اسمك لأنك مش مسجّل دخول. سجّل دخول من «حسابي» واحفظ اسمك ورقمك ومحافظتك وأنا أستخدمهم تلقائيًا.", chips:[{l:"تسجيل الدخول", fn:function(){ show("account"); return {t:""}; }}]};
+    var p = AUTH.s || {}, cnt = getFleet().filter(isMine).length, no = "لسه ما سجّلتش";
+    return {t:"بياناتك المسجّلة عندي:\n• الاسم: " + (p.name || no) + "\n• الإيميل: " + AUTH.email + "\n• الموبايل: " + (p.phone || no) + "\n• المحافظة: " + (p.gov || no) + "\n• عدد معداتك: " + cnt,
+      chips:[{l:"عدّل بياناتي", fn:function(){ show("account"); return {t:""}; }}]};
+  }
   if (/(مع السلامه|سلامتك|تصبح على خير|الى اللقاء|باي|^سلام$|bye)/.test(text)) return {t:"مع السلامة! أي وقت محتاج معدة أو عايز تأجّر معدتك أنا موجود."};
   if (/(شكرا|تسلم|متشكر|مشكور|جزاك|يكرمك|يعطيك العافيه|thanks|thx)/.test(text)) return {t:pick(["العفو! أنا في الخدمة.","ولا يهمك، لو محتاج حاجة تانية قولّي.","تحت أمرك."])};
   if (n < 7 && /^(السلام عليكم|سلام عليكم|سلام|اهلا|اهلين|مرحبا|مرحبتين|هلا|هلو|هالو|هاي|ازيك|ازيكم|عامل ايه|عاملين ايه|صباح|مساء|يا هلا|hello|hi)/.test(text)){
@@ -226,7 +268,6 @@ function handle(raw){
   if (/^(ال)?احصا/.test(text)) return statsReply();
   if (/(^| )(الغاء|الغي|ابدا من جديد|من الاول|بلاش)( |$)/.test(text)){ resetAll(); return {t:"تمام، نبدأ من الأول. عايز تدور على معدة ولا تأجّر معدتك؟", chips:START}; }
   if (S.confirming && /^(تمام|ايوه|اه|اكد|ثبت|ارفع|موافق|اوكي|ok|yes)( |$)/.test(text)) return saveDraft();
-  if (/(شكرا|تسلم|متشكر)/.test(text)) return {t:pick(["العفو! أنا في الخدمة.","ولا يهمك، لو محتاج حاجة تانية قولّي."])};
   if (!(S.mode === "owner" && S.ask)){ var st = smallTalk(text); if (st) return st; }
   var ownerSay = OWNER_RE.test(text);
   if (S.mode === "owner" && !ownerSay && FARMER_RE.test(text)) resetAll();

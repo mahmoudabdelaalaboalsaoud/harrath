@@ -110,6 +110,21 @@ var STORE = {
     sb("lexicon", {method: "POST", headers: {Prefer: "return=minimal"},
       body: JSON.stringify({kind: kind, term: term, meaning_kind: mk || null, meaning_key: key || null})}).catch(function(){});
   },
+  bump: function(kind, term){
+    term = String(term || "").slice(0, 40);
+    this.bumpN = this.bumpN || 0;
+    if (term.length < 2 || this.bumpN >= 40) return;
+    var id = "b|" + kind + "|" + term;
+    if (this.sent[id]) return;
+    this.sent[id] = 1; this.bumpN++;
+    sb("rpc/bump", {method: "POST", body: JSON.stringify({k: kind, t: term})}).catch(function(){});
+  },
+  loadStats: function(){
+    return sb("rpc/admin_stats", {method: "POST", body: "{}"}).then(function(r){
+      return r.ok ? r.json().then(function(j){ return {ok: true, j: j}; })
+                  : r.text().then(function(t){ return {ok: false, err: r.status + " " + String(t).slice(0, 150)}; });
+    }).catch(function(){ return {ok: false, err: "network"}; });
+  },
   loadReview: function(){
     return sb("lexicon?select=*&approved=eq.false&order=created_at.desc&limit=300")
       .then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; });

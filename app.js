@@ -57,35 +57,83 @@ function installApp(){
   installEvt.prompt();
   installEvt.userChoice.then(function(){ installEvt = null; drawNav(); closeDrawer(); }).catch(function(){});
 }
-function renderReview(){
-  var el = $("v-review"); el.innerHTML = "";
-  el.appendChild(h("h2", {text: "مراجعة الكلمات"}));
-  if (!STORE.admin){ el.appendChild(h("p", {class: "muted", text: "الصفحة دي للمشرف فقط."})); return; }
+var adminTab = "stats";
+function bars(list){
+  var box = h("div", {}), mx = Math.max.apply(null, [1].concat(list.map(function(x){ return x.n; })));
+  if (!list.length) box.appendChild(h("p", {class: "muted", text: "لسه مفيش بيانات."}));
+  list.forEach(function(x){
+    var i = h("i"); i.style.width = Math.max(4, Math.round(x.n / mx * 100)) + "%";
+    box.appendChild(h("div", {class: "bar"}, [h("span", {class: "l", text: x.k}), h("div", {class: "bt"}, [i]), h("b", {text: String(x.n)})]));
+  });
+  return box;
+}
+function adminStats(body){
+  body.appendChild(h("p", {class: "muted", text: "جاري تحميل الإحصائيات…"}));
+  STORE.loadStats().then(function(r){
+    body.innerHTML = "";
+    if (!r.ok){
+      body.appendChild(h("p", {class: "msgline err", text: "تعذّر تحميل الإحصائيات (" + r.err + "). تأكد إنك شغّلت ملف supabase-v10.sql في Supabase."}));
+      return;
+    }
+    var s = r.j;
+    function box(l, v, sub){ return h("div", {class: "stat"}, [h("span", {text: l}), h("b", {text: fmt(v)}), h("small", {text: sub || ""})]); }
+    body.appendChild(h("div", {class: "stats"}, [
+      box("المستخدمين", s.users, "+" + s.users7 + " آخر 7 أيام"), box("المعدات", s.equipment, "+" + s.equipment7 + " آخر 7 أيام"),
+      box("أصحاب معدات", s.owners, "حسابات رفعت معدة"), box("كلمات منتظرة", s.pending, s.approved + " معتمدة")]));
+    var mxd = Math.max.apply(null, [1].concat((s.daily || []).map(function(d){ return d.n; }))), sp = h("div", {class: "spark"});
+    (s.daily || []).forEach(function(d){ var i = h("i", {title: d.k + ": " + d.n}); i.style.height = Math.max(3, Math.round(d.n / mxd * 100)) + "%"; sp.appendChild(i); });
+    var dl = s.daily || [];
+    body.appendChild(h("h3", {text: "معدات جديدة آخر 14 يوم"})); body.appendChild(sp);
+    if (dl.length) body.appendChild(h("div", {class: "spl"}, [h("small", {text: dl[0].k}), h("small", {text: dl[dl.length - 1].k})]));
+    body.appendChild(h("h3", {text: "المعدات حسب النوع"})); body.appendChild(bars(s.by_type || []));
+    body.appendChild(h("h3", {text: "المعدات حسب المحافظة"})); body.appendChild(bars(s.by_gov || []));
+    body.appendChild(h("h3", {text: "أكتر أنواع بيدوّروا عليها"})); body.appendChild(bars(s.demand_type || []));
+    body.appendChild(h("h3", {text: "أكتر محافظات بيدوّروا فيها"})); body.appendChild(bars(s.demand_gov || []));
+    body.appendChild(h("h3", {text: "طلبات مش متوفرة (فرص للإضافة)"})); body.appendChild(bars(s.unmet || []));
+    body.appendChild(h("p", {class: "muted", text: "كمشرف تقدر تحذف أي معدة مخالفة من المعرض (زرار «حذف (مشرف)»)."}));
+    body.appendChild(h("button", {type: "button", class: "sec", text: "تحديث الأرقام", onclick: function(){ renderReview(); }}));
+  });
+}
+function adminWords(body){
   var KL = {type: "نوع معدة", gov: "محافظة", crop: "محصول"};
+  body.appendChild(h("p", {class: "muted", text: "جاري التحميل…"}));
   STORE.loadReview().then(function(rows){
+    body.innerHTML = "";
     var words = rows.filter(function(r){ return r.kind === "alias"; }), unmet = rows.filter(function(r){ return r.kind === "unmet"; });
-    el.appendChild(h("p", {class: "muted", text: "كلمات اقترح الوكيل يتعلمها (" + words.length + "). اعتمد الصح بس، والباقي ارفضه."}));
-    if (!words.length) el.appendChild(h("p", {class: "muted", text: "مفيش كلمات منتظرة مراجعة."}));
+    body.appendChild(h("p", {class: "muted", text: "كلمات اقترح الوكيل يتعلمها (" + words.length + "). اعتمد الصح بس، والباقي ارفضه."}));
+    if (!words.length) body.appendChild(h("p", {class: "muted", text: "مفيش كلمات منتظرة مراجعة."}));
     words.forEach(function(r){
       var c = h("div", {class: "card"}, [h("b", {text: "«" + r.term + "»"}), h("span", {text: "معناها: " + (KL[r.meaning_kind] || r.meaning_kind) + " ← " + r.meaning_key})]);
       var done = function(ok){ return function(){ STORE.reviewSet(r.id, ok).then(function(x){ if (x.ok) c.remove(); }); }; };
       c.appendChild(h("div", {class: "mrow"}, [h("button", {type: "button", class: "pri", text: "اعتماد", onclick: done(true)}), h("button", {type: "button", class: "sec danger", text: "رفض", onclick: done(false)})]));
-      el.appendChild(c);
+      body.appendChild(c);
     });
-    el.appendChild(h("h2", {text: "طلبات مش متوفرة (" + unmet.length + ")"}));
-    if (!unmet.length) el.appendChild(h("p", {class: "muted", text: "لسه مفيش."}));
+    body.appendChild(h("h3", {text: "طلبات مش متوفرة (" + unmet.length + ")"}));
+    if (!unmet.length) body.appendChild(h("p", {class: "muted", text: "لسه مفيش."}));
     unmet.forEach(function(r){
       var c = h("div", {class: "card"}, [h("b", {text: r.term})]);
       c.appendChild(h("div", {class: "mrow"}, [h("button", {type: "button", class: "sec", text: "تم / إخفاء", onclick: function(){ STORE.reviewSet(r.id, false).then(function(x){ if (x.ok) c.remove(); }); }})]));
-      el.appendChild(c);
+      body.appendChild(c);
     });
   });
+}
+function renderReview(){
+  var el = $("v-review"); el.innerHTML = "";
+  el.appendChild(h("h2", {text: "لوحة التحكم"}));
+  if (!STORE.admin){ el.appendChild(h("p", {class: "muted", text: "الصفحة دي للمشرف فقط."})); return; }
+  var tabs = h("div", {class: "crow"});
+  [["stats", "📊 الإحصائيات"], ["words", "🛡️ مراجعة الكلمات"]].forEach(function(t){
+    tabs.appendChild(h("button", {type: "button", class: "chip" + (adminTab === t[0] ? " on" : ""), text: t[1], onclick: function(){ adminTab = t[0]; renderReview(); }}));
+  });
+  el.appendChild(tabs);
+  var body = h("div", {}); el.appendChild(body);
+  if (adminTab === "stats") adminStats(body); else adminWords(body);
 }
 function drawNav(){
   var nav = $("nav"); nav.innerHTML = "";
   [["chat", "💬", "محادثة جديدة", newChat], ["gallery", "🚜", "المعرض", function(){ openGallery(); }],
    ["mine", "📦", "معداتي", function(){ show("mine"); }], ["account", "👤", "حسابي", function(){ show("account"); }]
-  ].concat(STORE.admin ? [["review", "🛡️", "مراجعة الكلمات", function(){ show("review"); }]] : [])
+  ].concat(STORE.admin ? [["review", "🛡️", "لوحة التحكم", function(){ show("review"); }]] : [])
    .concat(installEvt ? [["", "📲", "ثبّت التطبيق", function(){ installApp(); }]] : [])
    .forEach(function(n){
     nav.appendChild(h("button", {type: "button", class: n[0] && cur === n[0] ? "on" : "", onclick: n[3]}, [h("span", {text: n[1]}), h("span", {text: n[2]})]));
@@ -94,13 +142,25 @@ function drawNav(){
 }
 function drawDrawerFoot(){
   var f = $("dfoot"); f.innerHTML = "";
-  f.appendChild(h("div", {class: "av", text: AUTH.email ? AUTH.email.charAt(0).toUpperCase() : "؟"}));
-  f.appendChild(h("div", {}, [h("b", {text: AUTH.email ? "حسابي" : "زائر"}), h("small", {text: AUTH.email || "سجّل دخول علشان تدير معداتك"})]));
+  var nm = AUTH.s && AUTH.s.name;
+  f.appendChild(h("div", {class: "av", text: (nm || AUTH.email || "؟").charAt(0).toUpperCase()}));
+  f.appendChild(h("div", {}, [h("b", {text: AUTH.email ? (nm || "حسابي") : "زائر"}), h("small", {text: AUTH.email || "سجّل دخول علشان تدير معداتك"})]));
 }
 
 /* الكروت */
 function imgEl(src, cls, alt){ return h("img", {src: src, class: cls || "", alt: alt || "صورة المعدة", loading: "lazy", decoding: "async"}); }
 function link(href, label, cls){ return h("a", {href: href, target: "_blank", rel: "noopener", class: "cta " + cls, text: label}); }
+function delButton(x, label, after){
+  var b = h("button", {type: "button", class: "sec danger", text: label}), armed = false;
+  b.addEventListener("click", function(){
+    if (!armed){ armed = true; b.textContent = "تأكيد الحذف؟"; setTimeout(function(){ armed = false; b.textContent = label; }, 3500); return; }
+    b.disabled = true;
+    STORE.delEq(x.id).then(function(r){
+      if (r.ok){ STORE.refresh().then(after); } else { b.disabled = false; b.textContent = "معرفتش أحذف (" + r.err + ")"; }
+    });
+  });
+  return b;
+}
 function cardEl(x, o){
   o = o || {};
   var c = h("div", {class: "card"});
@@ -112,15 +172,7 @@ function cardEl(x, o){
   c.appendChild(h("div", {class: "price", text: x.p}));
   var ph = cleanPhone(x.phone);
   if (o.manage){
-    var del = h("button", {type: "button", class: "sec danger", text: "حذف"}), armed = false;
-    del.addEventListener("click", function(){
-      if (!armed){ armed = true; del.textContent = "تأكيد الحذف؟"; setTimeout(function(){ armed = false; del.textContent = "حذف"; }, 3500); return; }
-      del.disabled = true;
-      STORE.delEq(x.id).then(function(r){
-        if (r.ok){ STORE.refresh().then(renderMine); } else { del.disabled = false; del.textContent = "معرفتش أحذف (" + r.err + ")"; }
-      });
-    });
-    c.appendChild(h("div", {class: "mrow"}, [h("button", {type: "button", class: "pri", text: "تعديل", onclick: function(){ editSheet(x); }}), del]));
+    c.appendChild(h("div", {class: "mrow"}, [h("button", {type: "button", class: "pri", text: "تعديل", onclick: function(){ editSheet(x); }}), delButton(x, "حذف", renderMine)]));
   } else {
     var row = h("div", {class: "contact"});
     if (ph){ row.appendChild(link("tel:" + ph, "اتصل", "tel")); row.appendChild(link("https://wa.me/20" + ph.slice(1), "واتساب", "wa")); }
@@ -130,6 +182,8 @@ function cardEl(x, o){
       }}));
     }
     if (row.children.length) c.appendChild(row);
+    if (STORE.admin && x.id && String(x.id).indexOf("new") !== 0)
+      c.appendChild(h("div", {class: "mrow"}, [delButton(x, "حذف (مشرف)", function(){ if (cur === "gallery") renderGallery(); else c.remove(); })]));
   }
   return c;
 }
@@ -296,15 +350,44 @@ function googleLogin(){
   }
   AUTH.google();
 }
-function renderAccount(){
+function renderAccount(first){
   var el = $("v-account"); el.innerHTML = "";
   el.appendChild(h("h2", {text: "حسابي"}));
   if (AUTH.uid){
-    var n = getFleet().filter(isMine).length;
-    el.appendChild(h("div", {class: "card"}, [h("b", {text: AUTH.email}), h("span", {text: "عدد معداتك: " + n})]));
-    el.appendChild(h("div", {class: "mrow"}, [
-      h("button", {type: "button", class: "pri", text: "معداتي", onclick: function(){ show("mine"); }}),
-      h("button", {type: "button", class: "sec", text: "تسجيل الخروج", onclick: function(){ AUTH.signOut().then(function(){ STORE.refresh(); drawDrawerFoot(); renderAccount(); }); }})]));
+    if (first !== false) AUTH.loadProfile().then(function(ok){ if (ok && cur === "account"){ drawDrawerFoot(); renderAccount(false); } });
+    var p = AUTH.s || {}, n = getFleet().filter(isMine).length, since = "";
+    try{ if (p.created) since = "عضو منذ " + new Date(p.created).toLocaleDateString("ar-EG", {year: "numeric", month: "long"}); }catch(e){}
+    el.appendChild(h("div", {class: "card pcard"}, [
+      h("div", {class: "av big", text: (p.name || AUTH.email || "؟").charAt(0).toUpperCase()}),
+      h("div", {}, [h("b", {text: p.name || "أضف اسمك"}), h("span", {text: AUTH.email}), h("span", {text: since + (STORE.admin ? (since ? " • " : "") + "مشرف" : "")})])]));
+    el.appendChild(h("div", {class: "stats"}, [
+      h("div", {class: "stat"}, [h("span", {text: "معداتك"}), h("b", {text: String(n)})]),
+      h("div", {class: "stat"}, [h("span", {text: "رقم التواصل"}), h("b", {text: p.phone ? "محفوظ ✔" : "غير مسجّل"})])]));
+    el.appendChild(h("h3", {text: "بياناتي"}));
+    var nm = h("input", {type: "text", class: "field", maxlength: 60, placeholder: "الاسم", value: p.name || "", id: "a1", autocomplete: "name"});
+    var ph = h("input", {type: "tel", class: "field", placeholder: "رقم الموبايل (01012345678)", value: p.phone || "", id: "a2", autocomplete: "tel"});
+    var gv = h("select", {class: "field", id: "a3"}, [h("option", {value: "", text: "اختار محافظتك"})]);
+    GOVS.forEach(function(g){ var o = h("option", {value: g, text: g}); if (g === p.gov) o.selected = true; gv.appendChild(o); });
+    var msg = h("p", {class: "msgline"}), save = h("button", {type: "button", class: "pri", text: "حفظ بياناتي"});
+    save.addEventListener("click", function(){
+      var phone = ph.value.trim() ? cleanPhone(ph.value) : "";
+      msg.className = "msgline err";
+      if (ph.value.trim() && !phone){ msg.textContent = "رقم الموبايل لازم يكون 11 رقم ويبدأ بـ010 أو 011 أو 012 أو 015."; return; }
+      msg.className = "msgline"; msg.textContent = "بنحفظ…"; save.disabled = true;
+      AUTH.saveProfile({name: clean(nm.value, 60), phone: phone, gov: gv.value}).then(function(r){
+        save.disabled = false;
+        if (r.ok){ msg.textContent = "اتحفظت بياناتك ✔ وهستخدمها تلقائيًا لما تضيف معدة."; drawDrawerFoot(); }
+        else { msg.className = "msgline err"; msg.textContent = "معرفتش أحفظ (" + r.err + ")"; }
+      });
+    });
+    el.appendChild(h("div", {style: "display:flex;flex-direction:column;gap:8px;max-width:460px"}, [
+      h("label", {for: "a1", text: "الاسم"}), nm, h("label", {for: "a2", text: "رقم الموبايل (هيظهر للمزارعين فقط على معداتك)"}), ph,
+      h("label", {for: "a3", text: "محافظتك"}), gv, msg, save]));
+    var rows = [h("button", {type: "button", class: "pri", text: "➕ أضف معدة", onclick: function(){ show("chat"); send("عندي معدة وعايز أأجّرها"); }}),
+      h("button", {type: "button", class: "sec", text: "📦 معداتي", onclick: function(){ show("mine"); }})];
+    if (STORE.admin) rows.push(h("button", {type: "button", class: "sec", text: "🛡️ لوحة التحكم", onclick: function(){ show("review"); }}));
+    rows.push(h("button", {type: "button", class: "sec danger", text: "تسجيل الخروج", onclick: function(){ AUTH.signOut().then(function(){ STORE.refresh(); drawDrawerFoot(); renderAccount(); }); }}));
+    el.appendChild(h("div", {class: "mrow", style: "margin-top:14px"}, rows));
     return;
   }
   el.appendChild(h("p", {class: "muted", text: "سجّل دخول علشان تضيف معداتك وتعدّل فيها."}));

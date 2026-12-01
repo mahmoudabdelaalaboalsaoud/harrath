@@ -134,6 +134,7 @@ function drawNav(){
   [["chat", "💬", "محادثة جديدة", newChat], ["gallery", "🚜", "المعرض", function(){ openGallery(); }],
    ["mine", "📦", "معداتي", function(){ show("mine"); }], ["account", "👤", "حسابي", function(){ show("account"); }]
   ].concat(STORE.admin ? [["review", "🛡️", "لوحة التحكم", function(){ show("review"); }]] : [])
+   .concat([["", "📰", "المقالات", function(){ location.href = "/articles"; }]])
    .concat(installEvt ? [["", "📲", "ثبّت التطبيق", function(){ installApp(); }]] : [])
    .forEach(function(n){
     nav.appendChild(h("button", {type: "button", class: n[0] && cur === n[0] ? "on" : "", onclick: n[3]}, [h("span", {text: n[1]}), h("span", {text: n[2]})]));
@@ -494,3 +495,13 @@ STORE.onData = function(){
 if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
   window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
 }
+/* روابط مباشرة من المقالات: /?show=gallery&type=تسوية ليزر */
+(function(){
+  try{
+    var q = new URLSearchParams(location.search);
+    if (q.get("show") === "gallery"){
+      var t = q.get("type") || "", g = q.get("gov") || "";
+      openGallery({type: TYPES.indexOf(t) > -1 ? t : "", gov: GOVS.indexOf(g) > -1 ? g : ""});
+    }
+  }catch(e){}
+})();

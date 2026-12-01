@@ -12,3 +12,9 @@
 - `store.js`: التخزين على Supabase
 - `config.js`: رابط Supabase والمفتاح العام (publishable فقط، ممنوع أي مفتاح سري)
 - `supabase-accounts.sql`: صلاحيات الحسابات (يتشغّل مرة واحدة في Supabase)
+
+## المقالات والـ SEO
+- `articles/`: صفحات المقالات (تُولَّد من `tools/content.py` بالأمر `python3 tools/build.py`)
+- `sitemap.xml` و`robots.txt` و`feed.xml`: لمحركات البحث
+- لتغيير عنوان الموقع عند شراء دومين، عدّل `SITE` في `tools/content.py` وأعد التوليد
+- فحص الجودة: `python3 tools/qa.py`

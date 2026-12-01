@@ -1,0 +1,2 @@
+/* قايمة المقالات للقايمة الجانبية (بتتولّد تلقائيًا من tools/build.py) */
+var ARTICLES_LIST = [{"t": "التسوية بالليزر في مصر: الفوائد والتكلفة وكيف تؤجّرها", "u": "/articles/laser-land-leveling-egypt"}, {"t": "مواعيد زراعة القمح في مصر 2026-2027 والمعدات المناسبة", "u": "/articles/wheat-planting-dates-egypt-equipment"}, {"t": "دليل المزارع لتأجير المعدات الزراعية بأمان", "u": "/articles/renting-agricultural-equipment-egypt-guide"}, {"t": "كيف تؤجّر جرارك أو حصادتك: التسعير والثقة", "u": "/articles/rent-out-your-tractor-or-harvester-guide"}];

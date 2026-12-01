@@ -134,11 +134,16 @@ function drawNav(){
   [["chat", "💬", "محادثة جديدة", newChat], ["gallery", "🚜", "المعرض", function(){ openGallery(); }],
    ["mine", "📦", "معداتي", function(){ show("mine"); }], ["account", "👤", "حسابي", function(){ show("account"); }]
   ].concat(STORE.admin ? [["review", "🛡️", "لوحة التحكم", function(){ show("review"); }]] : [])
-   .concat([["", "📰", "المقالات", function(){ location.href = "/articles"; }]])
    .concat(installEvt ? [["", "📲", "ثبّت التطبيق", function(){ installApp(); }]] : [])
    .forEach(function(n){
     nav.appendChild(h("button", {type: "button", class: n[0] && cur === n[0] ? "on" : "", onclick: n[3]}, [h("span", {text: n[1]}), h("span", {text: n[2]})]));
   });
+  if (typeof ARTICLES_LIST !== "undefined" && ARTICLES_LIST.length){
+    var art = h("details", {class: "navart"}, [h("summary", {}, [h("span", {text: "📰"}), h("span", {text: "المقالات"})])]);
+    ARTICLES_LIST.forEach(function(x){ art.appendChild(h("a", {href: x.u, text: x.t})); });
+    art.appendChild(h("a", {href: "/articles", class: "all", text: "كل المقالات ›"}));
+    nav.appendChild(art);
+  }
   nav.appendChild(h("small", {class: "ver", text: "الإصدار " + APP_VERSION}));
 }
 function drawDrawerFoot(){

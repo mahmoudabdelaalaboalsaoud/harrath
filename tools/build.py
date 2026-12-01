@@ -166,8 +166,12 @@ def feed():
     return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>مقالات حراث</title><link>%s/articles</link><description>أدلة عملية عن المعدات الزراعية والإيجار في مصر</description><language>ar</language>\n%s</channel></rss>\n' % (SITE, items)
 
 def latest_block():
-    lis = "".join('<li><a href="/articles/%s">%s</a></li>' % (a['slug'], esc(a['title'])) for a in ARTICLES[:3])
-    return '<nav class="latest" aria-label="أحدث المقالات"><b>أحدث المقالات</b><ul>%s</ul><a href="/articles">كل المقالات ›</a></nav>' % lis
+    lis = "".join('<li><a href="/articles/%s">%s</a></li>' % (a['slug'], esc(a['title'])) for a in ARTICLES[:4])
+    return '<div class="latestwrap"><details class="latest"><summary>📰 أحدث المقالات</summary><ul>%s</ul><a class="all" href="/articles">كل المقالات ›</a></details></div>' % lis
+
+def list_js():
+    arr = [{"t": a['title'], "u": "/articles/" + a['slug']} for a in ARTICLES]
+    return "/* قايمة المقالات للقايمة الجانبية (بتتولّد تلقائيًا من tools/build.py) */\nvar ARTICLES_LIST = %s;\n" % json.dumps(arr, ensure_ascii=False)
 
 def write(path, s):
     full = os.path.join(ROOT, path); os.makedirs(os.path.dirname(full), exist_ok=True)
@@ -176,6 +180,7 @@ def write(path, s):
 if __name__ == '__main__':
     for a in ARTICLES: write("articles/%s.html" % a['slug'], article_page(a))
     write("articles/index.html", index_page())
+    write("articles/list.js", list_js())
     write("sitemap.xml", sitemap()); write("feed.xml", feed())
     write("robots.txt", "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % SITE)
     p = os.path.join(ROOT, "index.html"); s = open(p, encoding='utf-8').read()

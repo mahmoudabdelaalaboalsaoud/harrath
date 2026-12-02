@@ -64,10 +64,10 @@ body.home .hero{display:flex}
 .hero h1{margin:14px 0 4px;font-size:28px;font-weight:800;position:relative}
 .hero p{margin:0 0 14px;color:var(--muted);position:relative;max-width:30ch}
 .examples{display:flex;flex-direction:column;gap:8px;width:100%;max-width:380px}
-.ex{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:start;font-size:15px}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;text-align:start;font-size:17px;font-weight:600}
 .ex:active{border-color:var(--brand)}
 /* المحادثة */
-.msg{max-width:86%;padding:10px 14px;border-radius:18px;font-size:16px;white-space:pre-wrap;word-wrap:break-word}
+.msg{max-width:88%;padding:11px 15px;border-radius:18px;font-size:17px;white-space:pre-wrap;word-wrap:break-word}
 .bot{align-self:flex-start;background:var(--bot);border:1px solid var(--line);border-start-start-radius:4px}
 .user{align-self:flex-end;background:var(--user);color:var(--user-ink);border-start-end-radius:4px}
 .typing{display:flex;gap:5px;padding:14px 16px}
@@ -75,7 +75,7 @@ body.home .hero{display:flex}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes b{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 14px 8px}
-.chip{font-size:15px;font-weight:600;color:var(--link);background:var(--surface);border:1.5px solid var(--link);border-radius:99px;padding:5px 14px}
+.chip{font-size:16px;font-weight:600;color:var(--link);background:var(--surface);border:1.5px solid var(--link);border-radius:99px;padding:8px 16px;min-height:40px}
 .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 .chip:active{background:var(--accent);color:#2A2200;border-color:var(--accent)}
 .tray{display:none;gap:8px;padding:6px 16px 0;overflow-x:auto}
@@ -97,7 +97,7 @@ body:not(.home) .actions{display:none}
 .composer input:focus-visible{outline:none}
 .composer:focus-within{border-color:var(--brand)}
 .actions{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px 14px}
-.act{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 16px;font-size:15px;font-weight:600}
+.act{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:8px 16px;min-height:42px;font-size:16px;font-weight:600}
 .act:active{background:var(--accent);color:#2A2200;border-color:var(--accent)}
 /* الكروت */
 .cards{align-self:stretch;display:flex;flex-direction:column;gap:8px}
@@ -165,6 +165,9 @@ body:not(.home) .latestwrap{display:none}
 .navart a{display:block;margin-inline-start:40px;padding:7px 8px;font-size:15px;line-height:1.5;color:var(--ink);text-decoration:none;border-radius:8px}
 .navart a:active{background:var(--line)}
 .navart a.all{font-weight:700;color:var(--link)}
+.hint{margin:0 0 8px!important;font-size:15px}
+.help h3{margin:12px 0 4px}
+.help ol{margin:0;padding-inline-start:22px;line-height:2;font-size:17px}
 .empty{text-align:center;padding:30px 10px;color:var(--muted)}
 /* القايمة الجانبية */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:none}
@@ -205,7 +208,8 @@ body:not(.home) .latestwrap{display:none}
           <svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#E6B422" stroke-opacity=".35" stroke-width="2"><path d="M0 62 Q100 42 200 62 T400 62"/><path d="M0 76 Q100 56 200 76 T400 76"/><path d="M0 90 Q100 70 200 90 T400 90"/></g></svg>
           <div class="mark" aria-hidden="true">ح</div>
           <h1>أهلًا بيك في حراث</h1>
-          <p>قولّي محتاج إيه، أو أضف معدتك للإيجار. اكتب بالعامية وأنا أفهمك.</p>
+          <p>اكتب اللي محتاجه بكلامك العادي، وأنا أدوّرلك.</p>
+          <p class="hint">اضغط على واحدة وجرّب:</p>
           <div class="examples" id="examples"></div>
         </div>
         <div id="log" aria-live="polite"></div>
@@ -214,7 +218,7 @@ body:not(.home) .latestwrap{display:none}
       <div class="tray" id="tray"></div>
       <form id="form" class="composer" autocomplete="off">
         <button type="button" class="btn clip" id="clip" aria-label="إرفاق صور"><svg viewBox="0 0 24 24"><path d="M16.5 6.5v9a4.5 4.5 0 0 1-9 0V5a3 3 0 0 1 6 0v9.5a1.5 1.5 0 0 1-3 0V6.5H9.5v8a3 3 0 0 0 6 0V5a5 5 0 0 0-10 0v10.5a6.5 6.5 0 0 0 13 0v-9z"/></svg></button>
-        <input id="text" type="text" placeholder="اكتب طلبك هنا…" enterkeyhint="send" aria-label="رسالتك">
+        <input id="text" type="text" placeholder="اكتب هنا…" enterkeyhint="send" aria-label="رسالتك">
         <button type="button" class="btn mic" id="mic" aria-label="تحدث بصوتك"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
         <button class="btn send" type="submit" aria-label="إرسال"><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
         <input type="file" id="file" accept="image/*" multiple hidden>

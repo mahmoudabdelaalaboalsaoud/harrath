@@ -138,6 +138,7 @@ function drawNav(){
    .forEach(function(n){
     nav.appendChild(h("button", {type: "button", class: n[0] && cur === n[0] ? "on" : "", onclick: n[3]}, [h("span", {text: n[1]}), h("span", {text: n[2]})]));
   });
+  nav.appendChild(h("button", {type: "button", onclick: function(){ closeDrawer(); showHelp(); }}, [h("span", {text: "❓"}), h("span", {text: "مساعدة"})]));
   if (typeof ARTICLES_LIST !== "undefined" && ARTICLES_LIST.length){
     var art = h("details", {class: "navart"}, [h("summary", {}, [h("span", {text: "📰"}), h("span", {text: "المقالات"})])]);
     ARTICLES_LIST.forEach(function(x){ art.appendChild(h("a", {href: x.u, text: x.t})); });
@@ -172,7 +173,7 @@ function cardEl(x, o){
   var c = h("div", {class: "card"});
   if (x.photos && x.photos[0]) c.appendChild(imgEl(x.photos[0], "ph", x.n));
   var b = h("b", {text: x.n});
-  if (!x.id) b.appendChild(h("small", {class: "tag", text: "بيانات تجريبية"}));
+  if (!x.id) b.appendChild(h("small", {class: "tag", text: "مثال للتجربة"}));
   c.appendChild(b);
   c.appendChild(h("span", {text: "المحافظة: " + x.g}));
   c.appendChild(h("div", {class: "price", text: x.p}));
@@ -207,13 +208,13 @@ function add(msg, who){
 function showConfirm(){
   var d = S.draft, price = fmt(d.price) + " جنيه " + d.unit;
   var name = d.type + (d.brand ? " " + d.brand : "") + (d.hp ? " " + d.hp + " حصان" : "");
-  var box = h("div", {class: "msg bot"}, [h("div", {text: "راجع بيانات معدتك قبل الرفع:\n• المعدة: " + name + "\n• المحافظة: " + d.gov + "\n• السعر: " + price + "\n• رقم التواصل: " + d.phone, style: "white-space:pre-wrap"})]);
+  var box = h("div", {class: "msg bot"}, [h("div", {text: "راجع بياناتك:\n• المعدة: " + name + "\n• المحافظة: " + d.gov + "\n• السعر: " + price + "\n• التليفون: " + d.phone, style: "white-space:pre-wrap"})]);
   if (PHOTOS.length){
     var ph = h("div", {class: "photos"}); PHOTOS.forEach(function(s){ ph.appendChild(imgEl(s)); }); box.appendChild(ph);
   }
   var acts = h("div", {class: "acts"});
-  acts.appendChild(h("button", {type: "button", class: "yes", text: "تأكيد ورفع المعدة", onclick: function(){ acts.remove(); reply(saveDraft()); }}));
-  acts.appendChild(h("button", {type: "button", class: "no", text: "تعديل", onclick: function(){ acts.remove(); S.confirming = false; reply({t: "تمام، قولّي إيه اللي تغيّره (مثلًا: السعر 1400)."}); text.focus(); }}));
+  acts.appendChild(h("button", {type: "button", class: "yes", text: "تمام، انشرها", onclick: function(){ acts.remove(); reply(saveDraft()); }}));
+  acts.appendChild(h("button", {type: "button", class: "no", text: "عدّل", onclick: function(){ acts.remove(); S.confirming = false; reply({t: "قولّي إيه اللي تعدّله، مثلًا: السعر 1400"}); text.focus(); }}));
   box.appendChild(acts); log.appendChild(box); toBottom();
 }
 function setChips(list){
@@ -255,11 +256,24 @@ function optionSheet(title, list, pick){
   openSheet(title, box);
 }
 [["🚜 المعرض", function(){ openGallery(); }],
- ["🌾 الأنواع", function(){ optionSheet("اختار نوع المعدة", TYPES, function(t){ openGallery({type: t}); }); }],
- ["📍 المحافظات", function(){ optionSheet("اختار المحافظة", GOVS, function(g){ openGallery({gov: g}); }); }],
- ["➕ أضف معدتك", function(){ send("عندي معدة وعايز أأجّرها"); }]
+ ["🌾 نوع المعدة", function(){ optionSheet("اختار نوع المعدة", TYPES, function(t){ openGallery({type: t}); }); }],
+ ["📍 المحافظة", function(){ optionSheet("اختار المحافظة", GOVS, function(g){ openGallery({gov: g}); }); }],
+ ["➕ أضف معدتك", function(){ send("عندي معدة وعايز أأجّرها"); }],
+ ["❓ مساعدة", function(){ showHelp(); }]
 ].forEach(function(a){ $("actions").appendChild(h("button", {type: "button", class: "act", text: a[0], onclick: a[1]})); });
 
+/* مساعدة بسيطة */
+function showHelp(){
+  var box = h("div", {class: "help"}, [
+    h("h3", {text: "عايز معدة؟"}),
+    h("ol", {}, [h("li", {text: "اكتب اللي محتاجه، مثلًا: محتاج جرار في الشرقية"}), h("li", {text: "اختار المعدة اللي عجبتك"}), h("li", {text: "اضغط «اتصل» أو «واتساب» وكلّم صاحبها"})]),
+    h("h3", {text: "عندك معدة؟"}),
+    h("ol", {}, [h("li", {text: "اضغط «أضف معدتك»"}), h("li", {text: "جاوب على أسئلة بسيطة: النوع والمحافظة والسعر والتليفون"}), h("li", {text: "ابعت صورة واضغط «تمام، انشرها»"})]),
+    h("div", {class: "acts"}, [
+      h("button", {type: "button", class: "pri", text: "دوّر على معدة", onclick: function(){ closeSheet(); show("chat"); text.focus(); }}),
+      h("button", {type: "button", class: "sec", text: "أضف معدتك", onclick: function(){ closeSheet(); show("chat"); send("عندي معدة وعايز أأجّرها"); }})])]);
+  openSheet("إزاي أستخدم حراث؟", box);
+}
 /* المعرض */
 var G = {type: "", gov: "", q: ""};
 function openGallery(f){ G.type = (f && f.type) || ""; G.gov = (f && f.gov) || ""; G.q = ""; show("gallery"); }
@@ -286,7 +300,7 @@ function renderGallery(){
     }
     list.forEach(function(x){ grid.appendChild(cardEl(x)); });
   }
-  var q = h("input", {type: "text", class: "gq", placeholder: "ابحث بالاسم أو المحافظة…", "aria-label": "بحث", value: G.q, oninput: function(e){ G.q = e.target.value; paint(); }});
+  var q = h("input", {type: "text", class: "gq", placeholder: "دوّر على معدة…", "aria-label": "بحث", value: G.q, oninput: function(e){ G.q = e.target.value; paint(); }});
   var crow = h("div", {class: "crow"});
   [""].concat(TYPES).forEach(function(t){
     var b = h("button", {type: "button", class: "chip", text: t || "الكل", onclick: function(){ G.type = t; paint(); }});
@@ -371,7 +385,7 @@ function renderAccount(first){
       h("div", {class: "stat"}, [h("span", {text: "رقم التواصل"}), h("b", {text: p.phone ? "محفوظ ✔" : "غير مسجّل"})])]));
     el.appendChild(h("h3", {text: "بياناتي"}));
     var nm = h("input", {type: "text", class: "field", maxlength: 60, placeholder: "الاسم", value: p.name || "", id: "a1", autocomplete: "name"});
-    var ph = h("input", {type: "tel", class: "field", placeholder: "رقم الموبايل (01012345678)", value: p.phone || "", id: "a2", autocomplete: "tel"});
+    var ph = h("input", {type: "tel", class: "field", placeholder: "رقم التليفون (01012345678)", value: p.phone || "", id: "a2", autocomplete: "tel"});
     var gv = h("select", {class: "field", id: "a3"}, [h("option", {value: "", text: "اختار محافظتك"})]);
     GOVS.forEach(function(g){ var o = h("option", {value: g, text: g}); if (g === p.gov) o.selected = true; gv.appendChild(o); });
     var msg = h("p", {class: "msgline"}), save = h("button", {type: "button", class: "pri", text: "حفظ بياناتي"});
@@ -387,7 +401,7 @@ function renderAccount(first){
       });
     });
     el.appendChild(h("div", {style: "display:flex;flex-direction:column;gap:8px;max-width:460px"}, [
-      h("label", {for: "a1", text: "الاسم"}), nm, h("label", {for: "a2", text: "رقم الموبايل (هيظهر للمزارعين فقط على معداتك)"}), ph,
+      h("label", {for: "a1", text: "الاسم"}), nm, h("label", {for: "a2", text: "رقم التليفون (بيظهر للمزارعين على معداتك)"}), ph,
       h("label", {for: "a3", text: "محافظتك"}), gv, msg, save]));
     var rows = [h("button", {type: "button", class: "pri", text: "➕ أضف معدة", onclick: function(){ show("chat"); send("عندي معدة وعايز أأجّرها"); }}),
       h("button", {type: "button", class: "sec", text: "📦 معداتي", onclick: function(){ show("mine"); }})];
@@ -396,7 +410,7 @@ function renderAccount(first){
     el.appendChild(h("div", {class: "mrow", style: "margin-top:14px"}, rows));
     return;
   }
-  el.appendChild(h("p", {class: "muted", text: "سجّل دخول علشان تضيف معداتك وتعدّل فيها."}));
+  el.appendChild(h("p", {class: "muted", text: "ادخل علشان تنشر معداتك وتعدّلها."}));
   el.appendChild(h("button", {type: "button", class: "gbtn", onclick: googleLogin}, [h("b", {text: "G", class: "gl"}), h("span", {text: "الدخول بجوجل"})]));
   el.appendChild(h("p", {class: "muted", text: "أو بالإيميل:"}));
   var email = h("input", {type: "email", class: "field", placeholder: "الإيميل", autocomplete: "email", "aria-label": "الإيميل"});

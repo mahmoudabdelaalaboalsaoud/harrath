@@ -45,7 +45,7 @@ function clarify(u, text){
   });
   chips.push({l:"طلب تاني", fn:function(){
     LEX.unmet[u] = (LEX.unmet[u] || 0) + 1; saveLex(); STORE.suggest("unmet", u); STORE.bump("unmet", u);
-    return {t:"سجّلت إن في ناس بتدور على «" + u + "»، وده بيساعدنا نضيفها للمنصة.", chips:START};
+    return {t:"تمام، سجّلت إن في ناس محتاجة «" + u + "».", chips:START};
   }});
   chips.push({l:"مش معدة", fn:function(){
     LEX.alias[u] = {k:"ignore", key:""}; saveLex();
@@ -54,7 +54,7 @@ function clarify(u, text){
   return {t:"مفهمتش كلمة «" + u + "». تقصد أنهي معدة؟", chips:chips};
 }
 function cropReply(F){
-  return {t:seasonNote(F.crop) + "لمحصول " + F.crop + " عادةً بتحتاج: محراث وتسوية ليزر لتجهيز الأرض، وآلة زراعة، ورشاش للمكافحة، وحصادة ودراسة وقت الحصاد. تبدأ بأنهي؟",
+  return {t:seasonNote(F.crop) + "لـ" + F.crop + " بتحتاج عادةً: محراث، تسوية ليزر، آلة زراعة، رشاش، حصادة، دراسة. تبدأ بأنهي؟",
     chips:["محراث","تسوية ليزر","آلة زراعة","حصادة"]};
 }
 function results(F){
@@ -69,7 +69,7 @@ function results(F){
   }
   if (!list.length){
     LEX.unmet[F.type] = (LEX.unmet[F.type] || 0) + 1; saveLex(); STORE.suggest("unmet", F.type); STORE.bump("unmet", F.type);
-    return {t:"لسه مفيش " + F.type + " على المنصة. سجّلت إن في ناس بتدور عليها علشان نشجّع أصحاب المعدات يضيفوها.", chips:START};
+    return {t:"لسه مفيش " + F.type + " عندنا دلوقتي. جرّب معدة تانية.", chips:START};
   }
   list = list.slice(0, 4);
   STORE.bump("type", F.type); STORE.bump("gov", F.gov);
@@ -98,8 +98,8 @@ function farmerFlow(text){
   if (!F.type && !F.crop){
     var u = unknownToken(text);
     if (u) return clarify(u, text);
-    if (F.gov) return {t:"في " + F.gov + " تمام. محتاج أنهي معدة؟", chips:typeChips()};
-    return {t:"أنا بساعدك تلاقي معدة زراعية أو تضيف معدتك للإيجار. جرّب تكتب مثلًا: «محتاج جرار في المنيا».", chips:START};
+    if (F.gov) return {t:"تمام، في " + F.gov + ". محتاج أنهي معدة؟", chips:typeChips()};
+    return {t:"مفهمتش قصدك. اكتب مثلًا: «محتاج جرار في الشرقية»، أو اضغط على واحدة من اللي تحت.", chips:START};
   }
   if (!F.type) return cropReply(F);
   if (!F.gov){
@@ -110,22 +110,22 @@ function farmerFlow(text){
 }
 function nextOwner(){
   var d = S.draft;
-  if (!d.type){ S.ask = "type"; return {t:"تمام! المعدة دي نوعها إيه؟ (جرار، حصادة، رشاش...)", chips:typeChips()}; }
+  if (!d.type){ S.ask = "type"; return {t:"نوع المعدة إيه؟", chips:typeChips()}; }
   if (!d.gov){
     S.ask = "gov";
     var pg = AUTH.s && AUTH.s.gov, gc = ownerGovChips();
     if (pg) gc = [{l:"من حسابي: " + pg, fn:function(){ S.draft.gov = pg; return nextOwner(); }}].concat(gc.filter(function(x){ return x !== pg; }).slice(0, 5));
-    return {t:"المعدة موجودة في أنهي محافظة؟", chips:gc};
+    return {t:"المعدة في أنهي محافظة؟", chips:gc};
   }
-  if (!d.price){ S.ask = "price"; return {t:"سعر الإيجار كام؟ (مثلًا: 1300 أو «ألف وتلتميت»)"}; }
-  if (!d.unit){ S.ask = "unit"; return {t:"والسعر ده لليوم ولا للفدان ولا للساعة؟", chips:["في اليوم","للفدان","في الساعة"]}; }
+  if (!d.price){ S.ask = "price"; return {t:"عايز تأجّرها بكام؟ اكتب الرقم، مثلًا: 1300"}; }
+  if (!d.unit){ S.ask = "unit"; return {t:"السعر ده لكل إيه؟", chips:["لليوم","للفدان","للساعة"]}; }
   if (!d.phone){
     S.ask = "phone";
     var pp = AUTH.s && AUTH.s.phone;
-    if (pp) return {t:"رقم موبايلك للتواصل؟ (هيظهر للمزارعين)\nتحب أستخدم الرقم المسجّل في حسابك؟", chips:[{l:"استخدم رقمي: " + pp, fn:function(){ S.draft.phone = pp; return nextOwner(); }}]};
-    return {t:"رقم موبايلك للتواصل؟ (هيظهر للمزارعين)\nوتقدر تسجّله مرة واحدة في «حسابي» وأنا أستخدمه بعد كده.", chips:AUTH.uid ? [{l:"سجّل رقمي في حسابي", fn:function(){ show("account"); return {t:""}; }}] : []};
+    if (pp) return {t:"رقم تليفونك؟ المزارع هيكلمك عليه.\nأستخدم رقمك اللي في حسابك؟", chips:[{l:"استخدم رقمي: " + pp, fn:function(){ S.draft.phone = pp; return nextOwner(); }}]};
+    return {t:"رقم تليفونك؟ المزارع هيكلمك عليه." + (AUTH.uid ? "\nتقدر تحفظه مرة واحدة في «حسابي»." : ""), chips:AUTH.uid ? [{l:"احفظ رقمي في حسابي", fn:function(){ show("account"); return {t:""}; }}] : []};
   }
-  if (!PHOTOS.length && !S.skipPhotos){ S.ask = "photos"; return {t:"ابعت صور للمعدة بزرار الدبوس 📎، أو قول «من غير صور».", chips:["من غير صور"]}; }
+  if (!PHOTOS.length && !S.skipPhotos){ S.ask = "photos"; return {t:"ابعت صورة للمعدة بزرار 📎 اللي تحت.", chips:["كمّل من غير صور"]}; }
   S.ask = null; S.confirming = true;
   return {t:"", confirm:true};
 }
@@ -159,14 +159,14 @@ function ownerFlow(text){
     S.fails = S.fails || {};
     S.fails[had] = (S.fails[had] || 0) + 1;
     var msg = "", dg = text.replace(/[^0-9]/g, "").length;
-    if (had === "phone") msg = dg ? "الرقم اللي كتبته " + dg + " رقم، ومحتاج 11 رقم بيبدأ بـ010 أو 011 أو 012 أو 015. مثال: 01012345678" : "اكتب رقم موبايلك (11 رقم) زي: 01012345678";
-    else if (had === "price") msg = x.unit ? "تمام، السعر " + d.unit + ". كام جنيه؟ (مثلًا 1300 أو «ألف وتلتميت»)" : "مفهمتش السعر. اكتبه بالأرقام زي 1300 أو بالكلام زي «ألف وتلتميت».";
-    else if (had === "photos") msg = "ابعت صورة بزرار الدبوس 📎 أو قول «من غير صور».";
-    else if (had === "gov") msg = "مش عارف المحافظة دي. اكتب اسمها زي المنيا أو البحيرة أو شمال سيناء.";
-    else if (had === "unit") msg = "قولّي السعر ده لليوم ولا للفدان ولا للساعة؟";
-    else msg = "نوع المعدة إيه؟ (جرار، حصادة، رشاش...)";
+    if (had === "phone") msg = dg ? (dg < 11 ? "الرقم ناقص. اكتب 11 رقم، مثلًا: 01012345678" : "الرقم زيادة. اكتب 11 رقم، مثلًا: 01012345678") : "اكتب رقم تليفونك (11 رقم)، مثلًا: 01012345678";
+    else if (had === "price") msg = x.unit ? "تمام. السعر كام جنيه؟ مثلًا: 1300" : "اكتب السعر بالأرقام، مثلًا: 1300";
+    else if (had === "photos") msg = "ابعت صورة بزرار 📎 أو اضغط «كمّل من غير صور».";
+    else if (had === "gov") msg = "مفهمتش المحافظة. اكتب اسمها، مثلًا: المنيا";
+    else if (had === "unit") msg = "السعر ده لليوم ولا للفدان ولا للساعة؟";
+    else msg = "نوع المعدة إيه؟";
     var ch = again.chips ? again.chips.slice() : [];
-    if (S.fails[had] >= 2) ch.push({l:"إلغاء الإضافة", fn:function(){ resetAll(); return {t:"تمام، لغيت إضافة المعدة. تحب تدور على معدة ولا تبدأ من جديد؟", chips:START}; }});
+    if (S.fails[had] >= 2) ch.push({l:"إلغاء الإضافة", fn:function(){ resetAll(); return {t:"تمام، لغيت. تحب تعمل إيه؟", chips:START}; }});
     return {t:msg, chips:ch};
   }
   S.fails = {};
@@ -174,9 +174,9 @@ function ownerFlow(text){
   return nextOwner();
 }
 function saveDraft(){
-  if (S.saving) return Promise.resolve({t:"استنى ثواني، بنرفع المعدة…"});
-  if (!AUTH.uid) return Promise.resolve({t:"علشان ترفع معدتك لازم تسجّل دخول الأول (دقيقة واحدة). بياناتك محفوظة وهكمّل بعد التسجيل.",
-    chips:[{l:"تسجيل الدخول", fn:function(){ show("account"); return {t:""}; }}]});
+  if (S.saving) return Promise.resolve({t:"ثواني وهنشر معدتك…"});
+  if (!AUTH.uid) return Promise.resolve({t:"علشان تنشر معدتك سجّل دخولك الأول. بياناتك محفوظة وهكمّل بعد ما تدخل.",
+    chips:[{l:"سجّل دخولك", fn:function(){ show("account"); return {t:""}; }}]});
   var d = S.draft, name = d.type + (d.brand ? " " + d.brand : "") + (d.hp ? " " + d.hp + " حصان" : "");
   var it = {t:d.type, n:name, g:d.gov, price:d.price, unit:d.unit, p:fmt(d.price) + " جنيه " + d.unit, phone:d.phone, photos:PHOTOS.slice()};
   S.saving = true;
@@ -184,14 +184,14 @@ function saveDraft(){
     S.saving = false;
     if (!ok){
       var le = STORE.lastError || "";
-      var why = /max equipment/.test(le) ? "وصلت للحد الأقصى: 30 معدة للحساب الواحد."
-        : /too many uploads/.test(le) ? "رفعت معدات كتير في ساعة واحدة، جرّب بعد شوية."
-        : /^photo/.test(le) ? "معرفتش أرفع الصور (" + le + ")."
+      var why = /max equipment/.test(le) ? "وصلت للحد الأقصى: 30 معدة للحساب."
+        : /too many uploads/.test(le) ? "نشرت معدات كتير في ساعة، جرّب بعد شوية."
+        : /^photo/.test(le) ? "الصور مارفعتش (" + le + ")."
         : le ? "تفاصيل الخطأ: " + le : "اتأكد من النت وجرّب تاني.";
-      return {t:"معرفتش أرفع المعدة دلوقتي. " + why, confirm:true};
+      return {t:"مقدرتش أنشر معدتك. " + why, confirm:true};
     }
     resetAll();
-    return {t:"تمام، معدتك اترفعت وبقت ظاهرة للمزارعين 👍\nتحب تضيف معدة تانية ولا تدور على معدة؟", chips:START, saved:true};
+    return {t:"تمام، معدتك اتنشرت 👍 المزارعين يقدروا يشوفوها دلوقتي.\nتحب تعمل إيه بعد كده؟", chips:START, saved:true};
   });
 }
 function statsReply(){
@@ -225,9 +225,9 @@ function rangeFor(type, gov){
 function smallTalk(text){
   var n = text.split(" ").length, ty = matchEntity("type", text), g = matchEntity("gov", text), cr = matchEntity("crop", text);
   if (/(انا اسمي ايه|اسمي ايه|تعرف عني ايه|ايه اللي تعرفه عني|انا مين|مين انا|بياناتي)/.test(text)){
-    if (!AUTH.uid) return {t:"مش عارف اسمك لأنك مش مسجّل دخول. سجّل دخول من «حسابي» واحفظ اسمك ورقمك ومحافظتك وأنا أستخدمهم تلقائيًا.", chips:[{l:"تسجيل الدخول", fn:function(){ show("account"); return {t:""}; }}]};
-    var p = AUTH.s || {}, cnt = getFleet().filter(isMine).length, no = "لسه ما سجّلتش";
-    return {t:"بياناتك المسجّلة عندي:\n• الاسم: " + (p.name || no) + "\n• الإيميل: " + AUTH.email + "\n• الموبايل: " + (p.phone || no) + "\n• المحافظة: " + (p.gov || no) + "\n• عدد معداتك: " + cnt,
+    if (!AUTH.uid) return {t:"مش عارف اسمك لأنك لسه ما دخلتش. سجّل دخولك وأنا أفتكر بياناتك.", chips:[{l:"سجّل دخولك", fn:function(){ show("account"); return {t:""}; }}]};
+    var p = AUTH.s || {}, cnt = getFleet().filter(isMine).length, no = "مش مكتوب";
+    return {t:"دي بياناتك:\n• الاسم: " + (p.name || no) + "\n• الإيميل: " + AUTH.email + "\n• التليفون: " + (p.phone || no) + "\n• المحافظة: " + (p.gov || no) + "\n• عدد معداتك: " + cnt,
       chips:[{l:"عدّل بياناتي", fn:function(){ show("account"); return {t:""}; }}]};
   }
   if (/(مع السلامه|سلامتك|تصبح على خير|الى اللقاء|باي|^سلام$|bye)/.test(text)) return {t:"مع السلامة! أي وقت محتاج معدة أو عايز تأجّر معدتك أنا موجود."};
@@ -236,15 +236,15 @@ function smallTalk(text){
     var hi = /صباح/.test(text) ? "صباح النور" : /مساء/.test(text) ? "مساء النور" : /السلام/.test(text) ? "وعليكم السلام ورحمة الله" : "أهلًا بيك";
     return {t:hi + " في حراث! تدور على معدة ولا عندك معدة وعايز تأجّرها؟", chips:START};
   }
-  if (/(انت مين|مين انت|ايه ده|ايه حراث|حراث ايه|بتعمل ايه|بتشتغل ازاي|ازاي بتشتغل|الخدمه ايه|ايه الخدمه|ايه فايده|شرح)/.test(text) ||
+  if (/(انت مين|مين انت|ايه ده|ايه حراث|حراث ايه|بتعمل ايه|بتشتغل ازاي|ازاي بتشتغل|الخدمه ايه|ايه الخدمه|ايه فايده|شرح|ازاي (استخدم|اشتغل|ابدا|اعمل|استعمل)|طريقه الاستخدام|كيف استخدم|مش عارف استخدم)/.test(text) ||
       /(مساعده|ساعدني|help|مش فاهم|اعمل ايه)/.test(text))
-    return {t:"أنا وكيل حراث، بوصّل المزارع بصاحب المعدة الزراعية.\n• لو محتاج معدة: اكتب نوعها ومحافظتك (مثلًا: محتاج جرار في المنيا)\n• لو عندك معدة: اكتب «عندي جرار في الفيوم بألف جنيه في اليوم» وأكمّل معاك\nاكتب زي ما تحب، حتى لو بالعامية.", chips:START};
+    return {t:"أنا حراث 👋 بساعدك تلاقي معدة زراعية للإيجار، أو تنشر معدتك.\n• عايز معدة؟ اكتب: محتاج جرار في الشرقية\n• عندك معدة؟ اكتب: عندي جرار في كفر الشيخ وعايز أأجّره\nاكتب بكلامك العادي.", chips:START};
   if (/(عموله|رسوم|مصاريف|ببلاش|مجانا|مجاني|الاشتراك|اشتراك)/.test(text))
-    return {t:"حراث بيعرّفك على صاحب المعدة. السعر والدفع والنقل بتتفقوا عليهم مع بعض."};
+    return {t:"حراث بيوصّلك بصاحب المعدة. السعر والدفع والنقل بتتفقوا عليهم مع بعض."};
   if (/(رقم صاحب|رقم المالك|رقم الراجل|ازاي اكلمه|ازاي اتواصل|اتواصل|اكلم صاحب|اكلمه)/.test(text))
     return {t:"اضغط «اتصل» أو «واتساب» على كارت المعدة. الأزرار بتظهر لما صاحب المعدة يكون حط رقمه."};
   if (/(نصب|ضمان|امان|موثوق|اضمن|ثقه|حرامي|مضمون)/.test(text))
-    return {t:"حراث بيعرّفك على صاحب المعدة بس. الأفضل تعاين المعدة وتتفق على السعر والمدة قبل أي دفع، ومتدفعش مقدم لحد متعرفوش."};
+    return {t:"حراث بيوصّلك بصاحب المعدة بس. شوف المعدة قبل ما تدفع، واتفق على السعر والمدة، ومتدفعش مقدم لحد متعرفوش."};
   if (/(اعدل|عدل|غير|احذف|امسح|شيل|الغي) (معدت|اعلان|معداتي)/.test(text))
     return {t:"من القايمة الجانبية افتح «معداتي»، وهتلاقي تعديل وحذف لكل معدة.", chips:[{l:"افتح معداتي", fn:function(){ show("mine"); return {t:""}; }}]};
   if (/(تسجيل دخول|سجل دخول|حسابي|انشاء حساب|اعمل حساب|حساب جديد)/.test(text))
@@ -253,7 +253,7 @@ function smallTalk(text){
     return {t:"تمام، افتحلك المعرض.", chips:[{l:"افتح المعرض", fn:function(){ openGallery(); return {t:""}; }}]};
   if (ty && /(بكام|سعر|اسعار|تكلفه|كام الايجار|ايجار كام|متوسط|كام)/.test(text) && !OWNER_RE.test(text)){
     var r = rangeFor(ty.key, g && g.key);
-    if (r) return {t:"أسعار " + ty.key + (g ? " في " + g.key : "") + " المتاحة دلوقتي (قد تتضمن بيانات تجريبية):\n" + r, chips:["محتاج " + ty.key]};
+    if (r) return {t:"أسعار " + ty.key + (g ? " في " + g.key : "") + " المتاحة دلوقتي (منها أمثلة للتجربة):\n" + r, chips:["محتاج " + ty.key]};
   }
   if (cr && /(امتى|ميعاد|مواعيد|معاد|موسم|مواسم|وقت|ازرع|تزرع|يزرع|احصد|تحصد|يحصد)/.test(text) && CROPS[cr.key]){
     var c = CROPS[cr.key];

@@ -1,5 +1,5 @@
 /* sw.js: بيحفظ ملفات الموقع علشان يفتح بسرعة وحتى لو النت ضعيف. البيانات نفسها بتيجي من النت دايمًا. */
-var C = "harrath-v12";
+var C = "harrath-v13";
 var SHELL = ["./", "index.html", "app.js", "engine.js", "data.js", "dialog.js", "auth.js", "store.js", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(C).then(function(c){ return c.addAll(SHELL); }).then(function(){ return self.skipWaiting(); }));
